@@ -1,0 +1,10 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<nav class="paginas" aria-label="Páginas" th:fragment="paginas(resultado, anterior, siguiente)" th:if="${resultado.totalPages > 1}">
+	<a th:if="${resultado.hasPrevious()}" th:href="${anterior}">Anterior</a>
+	<span th:text="|Página ${resultado.number + 1} de ${resultado.totalPages}|"></span>
+	<a th:if="${resultado.hasNext()}" th:href="${siguiente}">Siguiente</a>
+</nav>
+</body>
+</html>

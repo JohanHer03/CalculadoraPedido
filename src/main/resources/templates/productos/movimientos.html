@@ -1,0 +1,44 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{plantilla :: pagina('Historial', ~{::section})}">
+<body>
+<section th:with="p=${existencia.producto}">
+	<div class="encabezado">
+		<div>
+			<h1 th:text="${p.nombre}"></h1>
+			<p class="bajada"><span class="codigo" th:text="${p.codigo}"></span>
+				Tienda <strong th:text="${#numbers.formatInteger(existencia.tienda, 1, 'COMMA')}"></strong>, bodega <strong th:text="${#numbers.formatInteger(existencia.bodega, 1, 'COMMA')}"></strong></p>
+		</div>
+		<a class="boton secundario" th:href="@{/productos/{id}/ajuste(id=${p.id})}">Ajustar saldo</a>
+	</div>
+	<p class="vacio" th:if="${movimientos.empty}">Este producto todavía no tiene movimientos.</p>
+	<table th:unless="${movimientos.empty}">
+		<caption>Historial de movimientos</caption>
+		<thead>
+			<tr>
+				<th scope="col">Fecha</th>
+				<th scope="col">Movimiento</th>
+				<th scope="col">Saldo</th>
+				<th scope="col" class="numero">Cambio</th>
+				<th scope="col" class="numero">Quedaron</th>
+				<th scope="col">Hecho por</th>
+			</tr>
+		</thead>
+		<tbody>
+			<tr th:each="m : ${movimientos}">
+				<td data-nombre="Fecha" th:text="${#temporals.format(m.creadoEn.atZone(zona), 'dd/MM/yyyy HH:mm')}"></td>
+				<td class="producto">
+					<div class="nombre" th:text="${m.tipo.titulo}"></div>
+					<div class="codigo" th:text="${m.motivo}"></div>
+				</td>
+				<td data-nombre="Saldo" th:text="${m.ubicacion.titulo}"></td>
+				<td class="numero" data-nombre="Cambio" th:classappend="${m.cantidad < 0} ? 'agotado'" th:text="${m.cantidad > 0 ? '+' : ''} + ${#numbers.formatInteger(m.cantidad, 1, 'COMMA')}"></td>
+				<td class="numero total" data-nombre="Quedaron" th:text="${#numbers.formatInteger(m.saldoResultante, 1, 'COMMA')}"></td>
+				<td data-nombre="Hecho por" th:text="${m.usuario.nombre}"></td>
+			</tr>
+		</tbody>
+	</table>
+	<nav th:replace="~{fragmentos :: paginas(${movimientos}, @{/productos/{id}/movimientos(id=${p.id}, pagina=${movimientos.number - 1})}, @{/productos/{id}/movimientos(id=${p.id}, pagina=${movimientos.number + 1})})}"></nav>
+	<p><a th:href="@{/productos}">Volver a productos</a></p>
+</section>
+</body>
+</html>

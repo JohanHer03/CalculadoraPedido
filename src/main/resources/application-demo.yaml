@@ -1,0 +1,19 @@
+# Datos ficticios para probar el sistema. Las claves son públicas: no uses este perfil con datos reales.
+spring:
+  datasource:
+    password: ${DATABASE_PASSWORD:pedidos-local}
+arranque:
+  catalogo: classpath:demo/catalogo-souvenirs.csv
+  usuarios:
+    - usuario: admin
+      nombre: Administración
+      clave: demo-admin-2026
+      rol: ADMIN
+    - usuario: bodega
+      nombre: Bodega
+      clave: demo-bodega-2026
+      rol: BODEGA
+    - usuario: vendedor
+      nombre: Ventas
+      clave: demo-vendedor-2026
+      rol: VENDEDOR

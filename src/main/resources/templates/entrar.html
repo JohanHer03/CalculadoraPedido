@@ -1,0 +1,23 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{plantilla :: pagina('Entrar', ~{::section})}">
+<body>
+<section class="angosta">
+	<h1>Entrar</h1>
+	<p class="error" role="alert" th:if="${param.error}">El usuario o la contraseña no son correctos.</p>
+	<p class="nota" role="status" th:if="${param.vencida}">Tu sesión se cerró porque cambió tu acceso. Entra otra vez.</p>
+	<p class="nota" role="status" th:if="${param.salida}">Cerraste tu sesión.</p>
+	<form class="panel" th:action="@{/entrar}" method="post">
+		<div class="campo">
+			<label for="usuario">Usuario</label>
+			<input id="usuario" name="usuario" autocomplete="username" autocapitalize="none" required autofocus>
+		</div>
+		<div class="campo">
+			<label for="clave">Contraseña</label>
+			<input id="clave" name="clave" type="password" autocomplete="current-password" required>
+		</div>
+		<button class="principal" type="submit">Entrar</button>
+	</form>
+	<p><a th:href="@{/}">Usar la calculadora sin entrar</a></p>
+</section>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "calculadora",
+      "runtimeExecutable": "java",
+      "runtimeArgs": ["-jar", "target/calculadora-pedido.jar", "--spring.profiles.active=demo"],
+      "port": 8080
+    }
+  ]
+}

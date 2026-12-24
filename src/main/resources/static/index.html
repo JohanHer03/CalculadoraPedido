@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="es">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Calculadora de pedidos</title>
+	<meta name="description" content="Sube tus ventas y tu stock y obtén cuánto pedir de cada producto.">
+	<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='2' fill='%23ffd21f'/%3E%3Cpath d='M3 5h10M3 8h10M3 11h5' stroke='%2316302e' stroke-width='1.6'/%3E%3C/svg%3E">
+	<link rel="stylesheet" href="base.css">
+	<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+	<header>
+		<a class="entrar" href="productos">Entrar al sistema</a>
+		<h1>¿Cuánto hay que pedir?</h1>
+		<p>Sube tus ventas y tu stock. La calculadora te dice cuántas unidades pedir de cada producto.</p>
+	</header>
+
+	<main>
+		<form id="formulario" novalidate>
+			<p class="frase">
+				<label for="diasVenta">Mi archivo tiene las ventas de</label>
+				<span class="dias"><input id="diasVenta" name="diasVenta" type="number" inputmode="numeric" min="1" max="365" value="30" required> días.</span>
+				<label for="diasCobertura">Pido cada</label>
+				<span class="dias"><input id="diasCobertura" name="diasCobertura" type="number" inputmode="numeric" min="1" max="365" value="7" required> días</span>
+				<label for="diasEntrega">y la entrega tarda</label>
+				<span class="dias"><input id="diasEntrega" name="diasEntrega" type="number" inputmode="numeric" min="0" max="365" value="2" required> días.</span>
+				<label for="diasSeguridad">Quiero una reserva de</label>
+				<span class="dias"><input id="diasSeguridad" name="diasSeguridad" type="number" inputmode="numeric" min="0" max="365" value="3" required> días.</span>
+			</p>
+
+			<div class="zona" id="zona">
+				<input id="archivo" name="archivo" type="file" accept=".csv,.xlsx" aria-describedby="ayuda-archivo">
+				<label for="archivo"><strong id="nombre-archivo">Elige o arrastra tu archivo</strong></label>
+				<p id="ayuda-archivo">CSV o Excel (.xlsx) con las columnas codigo, producto, ventas y stock. <a href="ejemplo.csv" download>Descargar plantilla</a></p>
+			</div>
+
+			<div class="acciones">
+				<button class="principal" id="calcular" type="submit">Calcular pedido</button>
+				<button class="secundario" id="ejemplo" type="button">Probar con datos de ejemplo</button>
+			</div>
+		</form>
+
+		<div id="aviso" class="aviso" role="alert" hidden>
+			<p id="aviso-texto"></p>
+			<ul id="aviso-lista"></ul>
+		</div>
+
+		<section id="resultado" aria-labelledby="titulo-resultado" tabindex="-1" hidden>
+			<div class="encabezado">
+				<div>
+					<h2 id="titulo-resultado"></h2>
+					<p id="detalle-resultado"></p>
+				</div>
+				<button class="secundario" id="descargar" type="button">Descargar pedido</button>
+			</div>
+			<div class="opciones">
+				<label><input id="solo-pedir" type="checkbox"> Ver solo lo que hay que pedir</label>
+				<p class="leyenda">
+					<span><i class="muestra stock"></i>Días que dura tu stock</span>
+					<span><i class="muestra pedido"></i>Días que agrega el pedido</span>
+				</p>
+			</div>
+			<table>
+				<thead>
+					<tr>
+						<th scope="col">Producto</th>
+						<th scope="col" class="numero">Venta por día</th>
+						<th scope="col" class="numero">Stock</th>
+						<th scope="col">Duración del stock</th>
+						<th scope="col" class="numero">Pedir</th>
+					</tr>
+				</thead>
+				<tbody id="lineas"></tbody>
+			</table>
+		</section>
+	</main>
+
+	<footer>
+		<p>Pedido = venta por día × (días entre pedidos + días de entrega + días de reserva) − stock. Se redondea a unidades completas. Tu archivo no se guarda. <a href="docs">Documentación de la API</a></p>
+	</footer>
+	<script src="app.js" type="module"></script>
+</body>
+</html>

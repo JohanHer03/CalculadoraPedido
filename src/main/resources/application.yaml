@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: calculadora-pedido
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5433/pedidos}
+    username: ${DATABASE_USER:pedidos}
+    password: ${DATABASE_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+      # Así el error por tamaño llega al controlador y este puede explicarlo.
+      resolve-lazily: true
+  web:
+    locale: es-MX
+    locale-resolver: fixed
+server:
+  port: ${PORT:8080}
+  forward-headers-strategy: native
+  servlet:
+    session:
+      timeout: 8h
+      cookie:
+        same-site: lax
+springdoc:
+  swagger-ui:
+    path: /docs
+  paths-to-match: /api/**

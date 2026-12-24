@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Algo no salió bien</title>
+	<link rel="stylesheet" th:href="@{/base.css}">
+	<link rel="stylesheet" th:href="@{/sistema.css}">
+</head>
+<body>
+<main>
+	<section class="angosta" th:switch="${status}">
+		<th:block th:case="403">
+			<h1>No tienes acceso a esta página</h1>
+			<p>Tu rol no la incluye o tu sesión cambió. Si la necesitas, pídele acceso a un administrador.</p>
+		</th:block>
+		<th:block th:case="404">
+			<h1>No encontramos esa página</h1>
+			<p>Puede que el producto o usuario ya no exista.</p>
+		</th:block>
+		<th:block th:case="413">
+			<h1>El archivo es demasiado grande</h1>
+			<p>Puede pesar hasta 5 MB. Quita hojas o columnas que no uses, o divídelo en varios.</p>
+		</th:block>
+		<th:block th:case="*">
+			<h1>No se pudo completar la operación</h1>
+			<p>Vuelve atrás e inténtalo otra vez. Si se repite, avísale a un administrador.</p>
+		</th:block>
+		<p><a th:href="@{/productos}">Ir a productos</a></p>
+	</section>
+</main>
+</body>
+</html>

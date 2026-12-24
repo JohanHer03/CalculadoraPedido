@@ -1,0 +1,32 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{plantilla :: pagina('Ajustar saldo', ~{::section})}">
+<body>
+<section class="angosta" th:with="p=${existencia.producto}">
+	<h1>Ajustar saldo</h1>
+	<p class="bajada"><strong th:text="${p.nombre}"></strong> <span class="codigo" th:text="${p.codigo}"></span></p>
+	<nav class="pestanas" aria-label="Saldo" sec:authorize="hasRole('ADMIN')">
+		<a th:each="u : ${ubicaciones}" th:href="@{/productos/{id}/ajuste(id=${p.id}, ubicacion=${u.name()})}" th:aria-current="${u == ubicacion} ? 'page'" th:text="${u.titulo}"></a>
+	</nav>
+	<form class="panel" th:object="${formulario}" th:action="@{/productos/{id}/ajuste(id=${p.id})}" method="post">
+		<p class="error" role="alert" th:each="mensaje : ${#fields.globalErrors()}" th:text="${mensaje}"></p>
+		<input type="hidden" name="ubicacion" th:value="${ubicacion.name()}">
+		<input type="hidden" name="saldoVisto" th:value="${formulario.saldoVisto}">
+		<p class="saldo-actual">El sistema tiene <strong th:text="${#numbers.formatInteger(existencia.saldo(ubicacion), 1, 'COMMA')}"></strong> en <span th:text="${#strings.toLowerCase(ubicacion.titulo)}"></span>.</p>
+		<div class="campo corto">
+			<label for="conteo">¿Cuántas contaste?</label>
+			<input th:field="*{conteo}" type="number" inputmode="numeric" min="0" max="999999999" step="1" required aria-describedby="error-conteo">
+			<small class="error-campo" id="error-conteo" th:errors="*{conteo}"></small>
+		</div>
+		<div class="campo">
+			<label for="motivo">Motivo</label>
+			<input th:field="*{motivo}" maxlength="200" required placeholder="Ej.: conteo semanal, producto dañado" aria-describedby="error-motivo">
+			<small class="error-campo" id="error-motivo" th:errors="*{motivo}"></small>
+		</div>
+		<div class="acciones">
+			<button class="principal" type="submit">Ajustar saldo</button>
+			<a class="boton secundario" th:href="@{/productos}">Cancelar</a>
+		</div>
+	</form>
+</section>
+</body>
+</html>

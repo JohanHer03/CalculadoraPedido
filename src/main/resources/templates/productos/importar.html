@@ -1,0 +1,24 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{plantilla :: pagina('Importar catálogo', ~{::section})}">
+<body>
+<section class="angosta">
+	<h1>Importar catálogo</h1>
+	<p class="bajada">Los productos nuevos entran con los saldos del archivo. Si un código ya existe, se actualizan su nombre y precio, y sus saldos no cambian.</p>
+	<div class="error" role="alert" th:if="${error}">
+		<p th:text="${error}"></p>
+		<ul th:if="${errores != null and !errores.empty}"><li th:each="e : ${errores}" th:text="|Fila ${e.fila()}: ${e.mensaje()}|"></li></ul>
+	</div>
+	<form class="panel" th:action="@{/productos/importar}" method="post" enctype="multipart/form-data">
+		<div class="campo">
+			<label for="archivo">Archivo CSV o Excel (.xlsx)</label>
+			<input id="archivo" name="archivo" type="file" accept=".csv,.xlsx" required aria-describedby="ayuda-archivo">
+			<small id="ayuda-archivo">Columnas: codigo, producto, precio, tienda y bodega. <a th:href="@{/plantilla-catalogo.csv}" download>Descargar plantilla</a></small>
+		</div>
+		<div class="acciones">
+			<button class="principal" type="submit">Importar catálogo</button>
+			<a class="boton secundario" th:href="@{/productos}">Cancelar</a>
+		</div>
+	</form>
+</section>
+</body>
+</html>

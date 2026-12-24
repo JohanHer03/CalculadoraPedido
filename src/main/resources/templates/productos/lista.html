@@ -1,0 +1,52 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{plantilla :: pagina('Productos', ~{::section})}">
+<body>
+<section>
+	<div class="encabezado">
+		<h1>Productos</h1>
+		<div class="acciones" sec:authorize="hasRole('ADMIN')">
+			<a class="boton secundario" th:href="@{/productos/importar}">Importar catálogo</a>
+			<a class="boton principal" th:href="@{/productos/nuevo}">Agregar producto</a>
+		</div>
+	</div>
+	<form class="filtros" th:action="@{/productos}" method="get" role="search">
+		<label class="oculto" for="buscar">Buscar por nombre o código</label>
+		<input id="buscar" name="buscar" type="search" placeholder="Nombre o código" th:value="${buscar}">
+		<label sec:authorize="hasRole('ADMIN')"><input type="checkbox" name="inactivos" value="true" th:checked="${inactivos}"> Incluir inactivos</label>
+		<button class="secundario" type="submit">Buscar</button>
+	</form>
+	<p class="vacio" th:if="${existencias.empty}" th:text="${buscar.isBlank()} ? 'Todavía no hay productos.' : 'Ningún producto coincide con tu búsqueda.'"></p>
+	<table th:unless="${existencias.empty}">
+		<caption th:text="${existencias.totalElements == 1} ? '1 producto' : |${existencias.totalElements} productos|"></caption>
+		<thead>
+			<tr>
+				<th scope="col">Producto</th>
+				<th scope="col" class="numero">Precio</th>
+				<th scope="col" class="numero">Tienda</th>
+				<th scope="col" class="numero">Bodega</th>
+				<th scope="col" class="numero">Total</th>
+				<th scope="col" sec:authorize="hasAnyRole('ADMIN', 'BODEGA')"><span class="oculto">Acciones</span></th>
+			</tr>
+		</thead>
+		<tbody>
+			<tr th:each="e : ${existencias}" th:with="p=${e.producto}">
+				<td class="producto">
+					<div class="nombre"><span th:text="${p.nombre}"></span> <span class="inactivo" th:unless="${p.activo}">Inactivo</span></div>
+					<div class="codigo" th:text="${p.codigo}"></div>
+				</td>
+				<td class="numero" data-nombre="Precio" th:text="|$${#numbers.formatDecimal(p.precio, 1, 'COMMA', 2, 'POINT')}|"></td>
+				<td class="numero" data-nombre="Tienda" th:classappend="${e.tienda == 0} ? 'agotado'" th:text="${#numbers.formatInteger(e.tienda, 1, 'COMMA')}"></td>
+				<td class="numero" data-nombre="Bodega" th:classappend="${e.bodega == 0} ? 'agotado'" th:text="${#numbers.formatInteger(e.bodega, 1, 'COMMA')}"></td>
+				<td class="numero total" data-nombre="Total" th:text="${#numbers.formatInteger(e.total, 1, 'COMMA')}"></td>
+				<td class="enlaces" sec:authorize="hasAnyRole('ADMIN', 'BODEGA')">
+					<a th:href="@{/productos/{id}/ajuste(id=${p.id})}" th:aria-label="|Ajustar saldo de ${p.nombre}|">Ajustar</a>
+					<a th:href="@{/productos/{id}/movimientos(id=${p.id})}" th:aria-label="|Historial de ${p.nombre}|">Historial</a>
+					<a sec:authorize="hasRole('ADMIN')" th:href="@{/productos/{id}/editar(id=${p.id})}" th:aria-label="|Editar ${p.nombre}|">Editar</a>
+				</td>
+			</tr>
+		</tbody>
+	</table>
+	<nav th:replace="~{fragmentos :: paginas(${existencias}, @{/productos(buscar=${buscar}, inactivos=${inactivos}, pagina=${existencias.number - 1})}, @{/productos(buscar=${buscar}, inactivos=${inactivos}, pagina=${existencias.number + 1})})}"></nav>
+</section>
+</body>
+</html>

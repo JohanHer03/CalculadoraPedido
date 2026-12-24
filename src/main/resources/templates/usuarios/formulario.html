@@ -1,0 +1,48 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{plantilla :: pagina(${id == null ? 'Crear usuario' : 'Editar usuario'}, ~{::section})}">
+<body>
+<section class="angosta">
+	<h1 th:text="${id == null} ? 'Crear usuario' : 'Editar usuario'"></h1>
+	<p class="error" role="alert" th:if="${error}" th:text="${error}"></p>
+	<form class="panel" th:object="${formulario}" th:action="${id == null} ? @{/usuarios/nuevo} : @{/usuarios/{id}(id=${id})}" method="post">
+		<p class="error" role="alert" th:each="mensaje : ${#fields.globalErrors()}" th:text="${mensaje}"></p>
+		<div class="campo">
+			<label for="usuario">Usuario</label>
+			<input th:field="*{usuario}" maxlength="40" autocomplete="off" autocapitalize="none" required th:readonly="${id != null}">
+		</div>
+		<div class="campo">
+			<label for="nombre">Nombre</label>
+			<input th:field="*{nombre}" maxlength="80" autocomplete="off" required aria-describedby="error-nombre">
+			<small class="error-campo" id="error-nombre" th:errors="*{nombre}"></small>
+		</div>
+		<div class="campo">
+			<label for="rol">Rol</label>
+			<select th:field="*{rol}" required aria-describedby="error-rol">
+				<option value="">Elige un rol</option>
+				<option th:each="r : ${roles}" th:value="${r.name()}" th:text="${r.titulo}"></option>
+			</select>
+			<small class="error-campo" id="error-rol" th:errors="*{rol}"></small>
+		</div>
+		<div class="campo" th:if="${id == null}">
+			<label for="clave">Contraseña</label>
+			<input id="clave" name="clave" type="password" autocomplete="new-password" minlength="10" required aria-describedby="ayuda-clave">
+			<small id="ayuda-clave">Al menos 10 caracteres. La persona puede cambiarla después.</small>
+		</div>
+		<label class="casilla" th:if="${id != null}"><input type="checkbox" th:field="*{activo}"> Puede entrar al sistema</label>
+		<div class="acciones">
+			<button class="principal" type="submit" th:text="${id == null} ? 'Crear usuario' : 'Guardar cambios'"></button>
+			<a class="boton secundario" th:href="@{/usuarios}">Cancelar</a>
+		</div>
+	</form>
+	<form class="panel" th:if="${id != null}" th:action="@{/usuarios/{id}/clave(id=${id})}" method="post">
+		<h2>Contraseña nueva</h2>
+		<div class="campo">
+			<label for="clave-nueva">Contraseña</label>
+			<input id="clave-nueva" name="clave" type="password" autocomplete="new-password" minlength="10" required aria-describedby="ayuda-clave-nueva">
+			<small id="ayuda-clave-nueva">Al menos 10 caracteres. Se cerrarán las sesiones abiertas de esta persona.</small>
+		</div>
+		<button class="secundario" type="submit">Cambiar contraseña</button>
+	</form>
+</section>
+</body>
+</html>

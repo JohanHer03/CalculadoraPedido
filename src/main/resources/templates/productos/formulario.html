@@ -1,0 +1,31 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{plantilla :: pagina(${id == null ? 'Agregar producto' : 'Editar producto'}, ~{::section})}">
+<body>
+<section class="angosta">
+	<h1 th:text="${id == null} ? 'Agregar producto' : 'Editar producto'"></h1>
+	<form class="panel" th:object="${formulario}" th:action="${id == null} ? @{/productos/nuevo} : @{/productos/{id}/editar(id=${id})}" method="post">
+		<p class="error" role="alert" th:each="mensaje : ${#fields.globalErrors()}" th:text="${mensaje}"></p>
+		<div class="campo">
+			<label for="codigo">Código</label>
+			<input th:field="*{codigo}" maxlength="40" required th:readonly="${id != null}" aria-describedby="error-codigo">
+			<small class="error-campo" id="error-codigo" th:errors="*{codigo}"></small>
+		</div>
+		<div class="campo">
+			<label for="nombre">Nombre</label>
+			<input th:field="*{nombre}" maxlength="120" required aria-describedby="error-nombre">
+			<small class="error-campo" id="error-nombre" th:errors="*{nombre}"></small>
+		</div>
+		<div class="campo corto">
+			<label for="precio">Precio</label>
+			<input th:field="*{precio}" type="number" inputmode="decimal" min="0" step="0.01" required aria-describedby="error-precio">
+			<small class="error-campo" id="error-precio" th:errors="*{precio}"></small>
+		</div>
+		<label class="casilla" th:if="${id != null}"><input type="checkbox" th:field="*{activo}"> Activo</label>
+		<div class="acciones">
+			<button class="principal" type="submit" th:text="${id == null} ? 'Agregar producto' : 'Guardar cambios'"></button>
+			<a class="boton secundario" th:href="@{/productos}">Cancelar</a>
+		</div>
+	</form>
+</section>
+</body>
+</html>

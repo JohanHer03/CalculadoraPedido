@@ -1,0 +1,68 @@
+@font-face {
+	font-family: Barlow;
+	font-weight: 400;
+	font-display: swap;
+	src: url("/webjars/fontsource__barlow/5.2.8/files/barlow-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+	font-family: Barlow;
+	font-weight: 500;
+	font-display: swap;
+	src: url("/webjars/fontsource__barlow/5.2.8/files/barlow-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+	font-family: Barlow;
+	font-weight: 700;
+	font-display: swap;
+	src: url("/webjars/fontsource__barlow/5.2.8/files/barlow-latin-700-normal.woff2") format("woff2");
+}
+
+:root {
+	--tinta: #16302e;
+	--tinta-suave: #506b67;
+	--fondo: #ffffff;
+	--charola: #e8efed;
+	--borde: #a9bdb9;
+	--stock: #1f7a72;
+	--etiqueta: #ffd21f;
+	--alerta: #b92c17;
+	color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+body {
+	max-width: 68rem;
+	margin: 0 auto;
+	padding: 3.5rem 1.5rem 2rem;
+	background: var(--fondo);
+	color: var(--tinta);
+	font: 400 1.0625rem/1.5 Barlow, "Segoe UI", sans-serif;
+	font-variant-numeric: tabular-nums;
+}
+
+h1, h2, p, ul { margin: 0; }
+h1 { font-size: clamp(2.25rem, 6vw, 3.5rem); line-height: 1.05; font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.75rem; line-height: 1.2; font-weight: 700; }
+a { color: var(--stock); text-underline-offset: .15em; }
+
+:focus-visible { outline: 3px solid var(--stock); outline-offset: 2px; }
+
+button { min-height: 2.875rem; padding: .5rem 1.25rem; border-radius: .25rem; font: inherit; font-weight: 700; cursor: pointer; }
+button:disabled { opacity: .55; cursor: progress; }
+.principal { border: 2px solid var(--tinta); background: var(--tinta); color: var(--fondo); }
+.principal:hover:enabled { background: #26504c; }
+.secundario { border: 2px solid var(--tinta); background: transparent; color: var(--tinta); }
+.secundario:hover:enabled { background: var(--charola); }
+
+table { width: 100%; border-collapse: collapse; }
+th { padding: .625rem .75rem; border-bottom: 2px solid var(--tinta); font-weight: 500; text-align: left; vertical-align: bottom; }
+td { padding: .75rem; border-bottom: 1px solid var(--charola); }
+th:first-child, td:first-child { padding-left: 0; }
+th:last-child, td:last-child { padding-right: 0; }
+.numero { text-align: right; white-space: nowrap; }
+.nombre { font-weight: 500; overflow-wrap: anywhere; }
+.codigo { color: var(--tinta-suave); font-size: .9375rem; }
+.agotado { color: var(--alerta); font-weight: 700; }

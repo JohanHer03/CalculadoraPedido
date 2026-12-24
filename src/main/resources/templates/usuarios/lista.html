@@ -1,0 +1,29 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{plantilla :: pagina('Usuarios', ~{::section})}">
+<body>
+<section>
+	<div class="encabezado">
+		<h1>Usuarios</h1>
+		<a class="boton principal" th:href="@{/usuarios/nuevo}">Crear usuario</a>
+	</div>
+	<table>
+		<thead>
+			<tr>
+				<th scope="col">Nombre</th>
+				<th scope="col">Rol</th>
+				<th scope="col">Acceso</th>
+				<th scope="col"><span class="oculto">Acciones</span></th>
+			</tr>
+		</thead>
+		<tbody>
+			<tr th:each="u : ${usuarios}">
+				<td class="producto"><div class="nombre" th:text="${u.nombre}"></div><div class="codigo" th:text="${u.usuario}"></div></td>
+				<td data-nombre="Rol" th:text="${u.rol.titulo}"></td>
+				<td data-nombre="Acceso" th:text="${u.activo} ? 'Activo' : 'Desactivado'" th:classappend="${!u.activo} ? 'agotado'"></td>
+				<td class="enlaces"><a th:href="@{/usuarios/{id}(id=${u.id})}" th:aria-label="|Editar a ${u.nombre}|">Editar</a></td>
+			</tr>
+		</tbody>
+	</table>
+</section>
+</body>
+</html>
