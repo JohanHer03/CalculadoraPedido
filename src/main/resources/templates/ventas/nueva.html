@@ -1,0 +1,67 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{plantilla :: pagina('Vender', ~{::section})}">
+<body>
+<section class="venta">
+	<h1>Vender</h1>
+	<p class="error" role="alert" th:if="${error}" th:text="${error}"></p>
+	<!-- Es el primer botón del formulario: Enter en una cantidad la guarda, no cobra. -->
+	<button class="oculto" type="submit" form="venta" id="guardar-cantidades" tabindex="-1" aria-hidden="true">Guardar cantidades</button>
+
+	<form class="filtros" th:action="@{/ventas/nueva}" method="get" role="search">
+		<label class="oculto" for="buscar">Buscar por nombre o código</label>
+		<input id="buscar" name="buscar" type="search" placeholder="Nombre o código" autocomplete="off" autofocus th:value="${buscar}">
+		<button class="secundario" type="submit">Buscar</button>
+	</form>
+
+	<form class="panel cuenta-venta" id="venta" th:action="@{/ventas/nueva}" method="post" aria-labelledby="titulo-venta">
+		<input type="hidden" name="buscar" th:value="${buscar}">
+		<input type="hidden" name="clave" th:value="${clave}">
+		<input type="hidden" name="totalVisto" th:value="${cotizacion.total.toPlainString()}">
+		<h2 id="titulo-venta">Esta venta</h2>
+		<p class="vacio" th:if="${cotizacion.lineas.empty}">Agrega productos para empezar.</p>
+		<ul class="lineas" th:unless="${cotizacion.lineas.empty}">
+			<li th:each="linea : ${cotizacion.lineas}" th:with="p=${linea.existencia.producto}">
+				<label class="nombre" th:for="|cantidad-${p.id}|" th:text="${p.nombre}"></label>
+				<strong class="numero" th:text="|$${#numbers.formatDecimal(linea.subtotal, 1, 'COMMA', 2, 'POINT')}|"></strong>
+				<div class="cantidad">
+					<input th:id="|cantidad-${p.id}|" th:name="|cantidades[${p.id}]|" th:value="${linea.cantidad}" type="number" inputmode="numeric" min="1" max="9999" step="1" required>
+					<span th:text="|× $${#numbers.formatDecimal(p.precio, 1, 'COMMA', 2, 'POINT')}|"></span>
+				</div>
+				<button class="enlace" type="submit" name="quitar" th:value="${p.id}" formnovalidate th:aria-label="|Quitar ${p.nombre}|">Quitar</button>
+				<p class="error-campo" th:if="${linea.problema()}" th:text="${linea.problema()}"></p>
+			</li>
+		</ul>
+		<p class="total-venta" th:unless="${cotizacion.lineas.empty}"><span th:text="${cotizacion.unidades() == 1} ? '1 unidad' : |${#numbers.formatInteger(cotizacion.unidades(), 1, 'COMMA')} unidades|"></span> <strong th:text="|$${#numbers.formatDecimal(cotizacion.total, 1, 'COMMA', 2, 'POINT')}|"></strong></p>
+		<button class="principal" type="submit" th:unless="${cotizacion.lineas.empty}" th:formaction="@{/ventas/nueva/cobrar}" th:text="|Cobrar $${#numbers.formatDecimal(cotizacion.total, 1, 'COMMA', 2, 'POINT')}|"></button>
+	</form>
+
+	<div class="resultados">
+		<p class="vacio" th:if="${existencias.empty}" th:text="${buscar.isBlank()} ? 'Todavía no hay productos.' : 'Ningún producto coincide con tu búsqueda.'"></p>
+		<table th:unless="${existencias.empty}">
+			<caption class="oculto">Productos</caption>
+			<thead>
+				<tr>
+					<th scope="col">Producto</th>
+					<th scope="col" class="numero">Precio</th>
+					<th scope="col" class="numero">En tienda</th>
+					<th scope="col"><span class="oculto">Agregar</span></th>
+				</tr>
+			</thead>
+			<tbody>
+				<tr th:each="e : ${existencias}" th:with="p=${e.producto}">
+					<td class="producto">
+						<div class="nombre" th:text="${p.nombre}"></div>
+						<div class="codigo" th:text="${p.codigo}"></div>
+					</td>
+					<td class="numero" data-nombre="Precio" th:text="|$${#numbers.formatDecimal(p.precio, 1, 'COMMA', 2, 'POINT')}|"></td>
+					<td class="numero" data-nombre="En tienda" th:classappend="${e.tienda == 0} ? 'agotado'" th:text="${#numbers.formatInteger(e.tienda, 1, 'COMMA')}"></td>
+					<td class="enlaces"><button class="secundario" type="submit" form="venta" name="agregar" th:value="${p.id}" th:if="${e.tienda > 0}" th:aria-label="|Agregar ${p.nombre}|">Agregar</button></td>
+				</tr>
+			</tbody>
+		</table>
+		<p class="bajada" th:if="${existencias.totalElements > existencias.numberOfElements}" th:text="|Se muestran ${existencias.numberOfElements} de ${#numbers.formatInteger(existencias.totalElements, 1, 'COMMA')} productos. Busca para encontrar los demás.|"></p>
+	</div>
+	<script th:src="@{/venta.js}" defer></script>
+</section>
+</body>
+</html>

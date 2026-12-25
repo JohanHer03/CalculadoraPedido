@@ -1,5 +1,7 @@
 package dev.pedidos.inventario;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -31,8 +33,16 @@ public interface ExistenciaRepository extends JpaRepository<Existencia, Long> {
 	@Query("select e from Existencia e join fetch e.producto where e.id = :id")
 	Optional<Existencia> conProducto(long id);
 
+	@Query("select e from Existencia e join fetch e.producto where e.id in :ids")
+	List<Existencia> conProductos(Collection<Long> ids);
+
 	/** Bloquea los saldos del producto hasta el fin de la transacción: los cambios simultáneos hacen fila. */
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select e from Existencia e where e.id = :id")
 	Optional<Existencia> bloquear(long id);
+
+	/** Siempre en el mismo orden, para que dos ventas con productos en común no se bloqueen entre sí. */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select e from Existencia e where e.id in :ids order by e.id")
+	List<Existencia> bloquearTodas(Collection<Long> ids);
 }

@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -11,6 +12,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import dev.pedidos.ReglaNegocioException;
@@ -42,6 +44,27 @@ public class InventarioService {
 	@Transactional(readOnly = true)
 	public Existencia obtener(long idProducto) {
 		return existencias.conProducto(idProducto).orElseThrow(InventarioService::productoInexistente);
+	}
+
+	@Transactional(readOnly = true)
+	public List<Existencia> obtenerTodos(Set<Long> idsProductos) {
+		return exigirTodos(existencias.conProductos(idsProductos), idsProductos);
+	}
+
+	/** Bloquea los saldos hasta que termine la transacción de quien llama. */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public List<Existencia> bloquearTodos(Set<Long> idsProductos) {
+		List<Existencia> bloqueadas = exigirTodos(existencias.bloquearTodas(idsProductos), idsProductos);
+		// Trae los productos en una sola consulta, en vez de una por cada línea.
+		productos.findAllById(idsProductos);
+		return bloqueadas;
+	}
+
+	/** Descuenta de tienda lo vendido. La existencia debe venir de {@link #bloquearTodos}. */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public void descontarVenta(Existencia existencia, int cantidad, long idVenta, long idUsuario) {
+		cambiarSaldo(existencia, Ubicacion.TIENDA, -cantidad, TipoMovimiento.VENTA, "Venta " + idVenta,
+				usuarios.getReferenceById(idUsuario));
 	}
 
 	@PuedeCambiarSaldo
@@ -142,6 +165,13 @@ public class InventarioService {
 
 	private Existencia bloquear(long idProducto) {
 		return existencias.bloquear(idProducto).orElseThrow(InventarioService::productoInexistente);
+	}
+
+	private static List<Existencia> exigirTodos(List<Existencia> encontradas, Set<Long> idsProductos) {
+		if (encontradas.size() != idsProductos.size()) {
+			throw productoInexistente();
+		}
+		return encontradas;
 	}
 
 	private static String normalizarCodigo(String codigo) {

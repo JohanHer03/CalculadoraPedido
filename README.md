@@ -23,7 +23,7 @@ Entra con uno de estos usuarios de prueba:
 | Rol | Usuario | Contraseña | Qué probar |
 |---|---|---|---|
 | Bodega | `bodega` | `demo-bodega-2026` | Ajustar el saldo de bodega y ver el movimiento en el historial |
-| Vendedor | `vendedor` | `demo-vendedor-2026` | Consultar productos y saldos, sin poder cambiarlos |
+| Vendedor | `vendedor` | `demo-vendedor-2026` | Vender varios productos y ver cómo baja el saldo de tienda |
 
 Solo existen en el perfil `demo`, con datos ficticios.
 
@@ -37,6 +37,8 @@ Solo existen en el perfil `demo`, con datos ficticios.
 | Ajustar el saldo de bodega | ✓ | ✓ | |
 | Ajustar el saldo de tienda | ✓ | | |
 | Ver el historial de movimientos | ✓ | ✓ | |
+| Vender | ✓ | | ✓ |
+| Ver las ventas | Todas | | Las suyas |
 | Agregar, editar e importar productos | ✓ | | |
 | Crear usuarios y cambiar sus roles | ✓ | | |
 
@@ -44,7 +46,7 @@ Solo existen en el perfil `demo`, con datos ficticios.
 
 - [x] Calculadora de pedidos con archivo CSV o Excel
 - [x] Etapa 1: usuarios, roles, productos y saldos con historial
-- [ ] Etapa 2: ventas que descuentan el saldo de tienda
+- [x] Etapa 2: ventas que descuentan el saldo de tienda
 - [ ] Etapa 3: pedido con datos reales, recepción y traspaso de bodega a tienda
 - [ ] Etapa 4: configuración, cancelaciones y resumen general
 
@@ -66,6 +68,10 @@ pedido debe alcanzar hasta el miércoles de la otra semana: 7 + 2 días, más 3 
   impide modificarlos o borrarlos.
 - **Dos personas no se pisan.** El producto se bloquea mientras cambia su saldo. Además, un conteo se rechaza si el
   saldo cambió desde que la persona lo vio, en vez de borrar en silencio el trabajo de otra.
+- **No se vende más de lo que hay.** Al cobrar se bloquean los productos de la venta, siempre en el mismo orden para que
+  dos ventas simultáneas no se traben. Si uno no alcanza, no se vende ninguno.
+- **Un doble clic no cobra dos veces.** Cada venta lleva una clave única: repetir el cobro lleva a la misma venta.
+- **Se cobra el total que se vio.** Si un precio cambió mientras tanto, se muestra el nuevo total antes de cobrar.
 - **Reimportar el catálogo no toca los saldos.** Un archivo viejo no debe deshacer la operación del día.
 - **Los cambios de acceso valen de inmediato.** Al desactivar a alguien, o cambiar su rol o contraseña, se cierran sus sesiones.
 - **Una ruta nueva nace cerrada** hasta que se decide qué roles pueden usarla.
@@ -125,4 +131,5 @@ que responde. Al llegar a `main`, además publica la imagen en GitHub Container 
 
 - Las sesiones viven en memoria: al reiniciar hay que volver a entrar, y solo puede haber una instancia.
 - No limita los intentos de inicio de sesión.
+- Las ventas registran solo el total: no hay formas de pago, descuentos ni cancelaciones.
 - El promedio de ventas trata igual todos los días: no considera temporadas, promociones ni días sin stock.

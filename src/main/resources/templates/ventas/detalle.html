@@ -1,0 +1,38 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{plantilla :: pagina(|Venta ${venta.id}|, ~{::section})}">
+<body>
+<section class="media">
+	<div class="encabezado">
+		<div>
+			<h1 th:text="|Venta ${venta.id}|"></h1>
+			<p class="bajada" th:text="|${#temporals.format(venta.creadoEn.atZone(zona), 'dd/MM/yyyy HH:mm')}, cobrada por ${venta.usuario.nombre}|"></p>
+		</div>
+		<a class="boton principal" th:href="@{/ventas/nueva}">Nueva venta</a>
+	</div>
+	<table>
+		<caption class="oculto">Productos vendidos</caption>
+		<thead>
+			<tr>
+				<th scope="col">Producto</th>
+				<th scope="col" class="numero">Cantidad</th>
+				<th scope="col" class="numero">Precio</th>
+				<th scope="col" class="numero">Subtotal</th>
+			</tr>
+		</thead>
+		<tbody>
+			<tr th:each="linea : ${venta.lineas}">
+				<td class="producto">
+					<div class="nombre" th:text="${linea.producto.nombre}"></div>
+					<div class="codigo" th:text="${linea.producto.codigo}"></div>
+				</td>
+				<td class="numero" data-nombre="Cantidad" th:text="${#numbers.formatInteger(linea.cantidad, 1, 'COMMA')}"></td>
+				<td class="numero" data-nombre="Precio" th:text="|$${#numbers.formatDecimal(linea.precio, 1, 'COMMA', 2, 'POINT')}|"></td>
+				<td class="numero total" data-nombre="Subtotal" th:text="|$${#numbers.formatDecimal(linea.subtotal, 1, 'COMMA', 2, 'POINT')}|"></td>
+			</tr>
+		</tbody>
+	</table>
+	<p class="total-venta"><span>Total</span> <strong th:text="|$${#numbers.formatDecimal(venta.total, 1, 'COMMA', 2, 'POINT')}|"></strong></p>
+	<p><a th:href="@{/ventas(dia=${#temporals.format(venta.creadoEn.atZone(zona), 'yyyy-MM-dd')})}">Ver las ventas de ese día</a></p>
+</section>
+</body>
+</html>

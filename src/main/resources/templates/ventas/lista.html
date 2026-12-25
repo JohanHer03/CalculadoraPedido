@@ -1,0 +1,43 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{plantilla :: pagina('Ventas', ~{::section})}">
+<body>
+<section th:with="ventas=${delDia.ventas}">
+	<div class="encabezado">
+		<div>
+			<h1>Ventas</h1>
+			<p class="bajada" sec:authorize="hasRole('VENDEDOR')">Las que cobraste tú.</p>
+		</div>
+		<a class="boton principal" th:href="@{/ventas/nueva}">Nueva venta</a>
+	</div>
+	<form class="filtros" th:action="@{/ventas}" method="get">
+		<label for="dia">Día</label>
+		<input class="fecha" id="dia" name="dia" type="date" required th:value="${dia}">
+		<button class="secundario" type="submit">Ver</button>
+	</form>
+	<p class="vacio" th:if="${ventas.totalElements == 0}">No hay ventas ese día.</p>
+	<p class="total-venta" th:unless="${ventas.totalElements == 0}"><span th:text="${ventas.totalElements == 1} ? '1 venta' : |${#numbers.formatInteger(ventas.totalElements, 1, 'COMMA')} ventas|"></span> <strong th:text="|$${#numbers.formatDecimal(delDia.total, 1, 'COMMA', 2, 'POINT')}|"></strong></p>
+	<table th:unless="${ventas.empty}">
+		<caption class="oculto">Ventas del día</caption>
+		<thead>
+			<tr>
+				<th scope="col">Venta</th>
+				<th scope="col">Hora</th>
+				<th scope="col">Vendedor</th>
+				<th scope="col" class="numero">Unidades</th>
+				<th scope="col" class="numero">Total</th>
+			</tr>
+		</thead>
+		<tbody>
+			<tr th:each="v : ${ventas}">
+				<td class="producto"><a th:href="@{/ventas/{id}(id=${v.id})}" th:text="|Venta ${v.id}|"></a></td>
+				<td data-nombre="Hora" th:text="${#temporals.format(v.creadoEn.atZone(zona), 'HH:mm')}"></td>
+				<td data-nombre="Vendedor" th:text="${v.vendedor}"></td>
+				<td class="numero" data-nombre="Unidades" th:text="${#numbers.formatInteger(v.unidades, 1, 'COMMA')}"></td>
+				<td class="numero total" data-nombre="Total" th:text="|$${#numbers.formatDecimal(v.total, 1, 'COMMA', 2, 'POINT')}|"></td>
+			</tr>
+		</tbody>
+	</table>
+	<nav th:replace="~{fragmentos :: paginas(${ventas}, @{/ventas(dia=${dia}, pagina=${ventas.number - 1})}, @{/ventas(dia=${dia}, pagina=${ventas.number + 1})})}"></nav>
+</section>
+</body>
+</html>

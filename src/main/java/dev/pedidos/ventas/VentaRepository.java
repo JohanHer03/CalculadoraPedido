@@ -1,0 +1,41 @@
+package dev.pedidos.ventas;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+
+public interface VentaRepository extends JpaRepository<Venta, Long> {
+
+	@Query("select v.id from Venta v where v.clave = :clave and v.usuario.id = :idUsuario")
+	Optional<Long> idPorClave(UUID clave, long idUsuario);
+
+	@Query("""
+			select v from Venta v join fetch v.usuario join fetch v.lineas l join fetch l.producto
+			where v.id = :id and (:deTodos = true or v.usuario.id = :idUsuario)
+			""")
+	Optional<Venta> conLineas(long id, boolean deTodos, long idUsuario);
+
+	@Query(value = """
+			select new dev.pedidos.ventas.ResumenVenta(v.id, v.creadoEn, u.nombre, sum(l.cantidad), v.total)
+			from Venta v join v.usuario u join v.lineas l
+			where v.creadoEn >= :desde and v.creadoEn < :hasta and (:deTodos = true or u.id = :idUsuario)
+			group by v.id, v.creadoEn, u.nombre, v.total
+			order by v.id desc
+			""", countQuery = """
+			select count(v) from Venta v
+			where v.creadoEn >= :desde and v.creadoEn < :hasta and (:deTodos = true or v.usuario.id = :idUsuario)
+			""")
+	Page<ResumenVenta> entre(Instant desde, Instant hasta, boolean deTodos, long idUsuario, Pageable pagina);
+
+	@Query("""
+			select sum(v.total) from Venta v
+			where v.creadoEn >= :desde and v.creadoEn < :hasta and (:deTodos = true or v.usuario.id = :idUsuario)
+			""")
+	Optional<BigDecimal> totalEntre(Instant desde, Instant hasta, boolean deTodos, long idUsuario);
+}

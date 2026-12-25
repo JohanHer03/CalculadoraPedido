@@ -13,6 +13,8 @@
 		<a class="marca" th:href="@{/productos}">Surtido</a>
 		<nav aria-label="Principal">
 			<a th:href="@{/productos}" th:aria-current="${titulo == 'Productos'} ? 'page'">Productos</a>
+			<a th:href="@{/ventas/nueva}" th:aria-current="${titulo == 'Vender'} ? 'page'" sec:authorize="hasAnyRole('ADMIN', 'VENDEDOR')">Vender</a>
+			<a th:href="@{/ventas}" th:aria-current="${titulo == 'Ventas'} ? 'page'" sec:authorize="hasAnyRole('ADMIN', 'VENDEDOR')">Ventas</a>
 			<a th:href="@{/usuarios}" th:aria-current="${titulo == 'Usuarios'} ? 'page'" sec:authorize="hasRole('ADMIN')">Usuarios</a>
 			<a th:href="@{/}">Calculadora</a>
 		</nav>

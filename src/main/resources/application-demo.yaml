@@ -14,6 +14,6 @@ arranque:
       clave: demo-bodega-2026
       rol: BODEGA
     - usuario: vendedor
-      nombre: Ventas
+      nombre: Vendedor
       clave: demo-vendedor-2026
       rol: VENDEDOR

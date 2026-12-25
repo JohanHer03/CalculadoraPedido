@@ -36,6 +36,7 @@ class ConfiguracionSeguridad {
 						.requestMatchers("/usuarios/**", "/productos/nuevo", "/productos/importar", "/productos/*/editar")
 						.hasRole("ADMIN")
 						.requestMatchers("/productos/*/ajuste", "/productos/*/movimientos").hasAnyRole("ADMIN", "BODEGA")
+						.requestMatchers("/ventas/**").hasAnyRole("ADMIN", "VENDEDOR")
 						.requestMatchers("/productos", "/mi-clave").authenticated()
 						// Una ruta nueva queda cerrada hasta que alguien decida quién puede usarla.
 						.anyRequest().denyAll())
