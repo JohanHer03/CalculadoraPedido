@@ -1,6 +1,8 @@
 package dev.pedidos;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 
 import org.springframework.boot.test.context.TestConfiguration;
@@ -35,7 +37,7 @@ public class DatosDePrueba {
 	public record Escenario(JdbcClient jdbc, UsuarioService usuarios, InventarioService inventario) {
 
 		public void limpiar() {
-			jdbc.sql("truncate venta_linea, venta, movimiento, existencia, producto, usuario restart identity").update();
+			jdbc.sql("truncate pedido_linea, pedido, venta_linea, venta, movimiento, existencia, producto, usuario restart identity").update();
 		}
 
 		public Usuario usuario(String usuario, Rol rol) {
@@ -46,6 +48,17 @@ public class DatosDePrueba {
 			inventario.importar(List.of(new ProductoCatalogo(codigo, "Imán " + codigo, new BigDecimal("3.50"), tienda, bodega)),
 					autor.getId());
 			return jdbc.sql("select id from producto where codigo = ?").param(codigo).query(Long.class).single();
+		}
+
+		/** Venta registrada a mediodía de un día anterior. No toca los saldos. */
+		public void ventaPasada(long idProducto, int cantidad, int diasAtras, Usuario autor) {
+			long id = jdbc.sql("""
+					insert into venta (clave, usuario_id, total, creado_en)
+					values (gen_random_uuid(), ?, 0, ?) returning id""")
+					.params(autor.getId(), LocalDate.now().minusDays(diasAtras).atTime(12, 0).atZone(ZoneId.systemDefault()).toOffsetDateTime())
+					.query(Long.class).single();
+			jdbc.sql("insert into venta_linea (venta_id, producto_id, cantidad, precio) values (?, ?, ?, 0)")
+					.params(id, idProducto, cantidad).update();
 		}
 
 		public int saldo(long idProducto, String ubicacion) {

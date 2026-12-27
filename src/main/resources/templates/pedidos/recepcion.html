@@ -1,0 +1,38 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{plantilla :: pagina('Recibir pedido', ~{::section})}">
+<body>
+<section class="media">
+	<h1 th:text="|Recibir pedido ${pedido.id}|"></h1>
+	<p class="bajada">Cuenta lo que llegó y corrige lo que no coincida. Si un producto no llegó, escribe 0.</p>
+	<form th:object="${formulario}" th:action="@{/pedidos/{id}/recepcion(id=${pedido.id})}" method="post" data-un-envio>
+		<p class="error separada" role="alert" th:each="mensaje : ${#fields.globalErrors()}" th:text="${mensaje}"></p>
+		<table>
+			<caption class="oculto">Productos del pedido</caption>
+			<thead>
+				<tr>
+					<th scope="col">Producto</th>
+					<th scope="col" class="numero">Pedidas</th>
+					<th scope="col" class="numero">Llegaron</th>
+				</tr>
+			</thead>
+			<tbody>
+				<tr th:each="linea : ${pedido.lineas}" th:with="p=${linea.producto}">
+					<td class="producto">
+						<div class="nombre" th:text="${p.nombre}"></div>
+						<div class="codigo" th:text="${p.codigo}"></div>
+					</td>
+					<td class="numero" data-nombre="Pedidas" th:text="${#numbers.formatInteger(linea.cantidad, 1, 'COMMA')}"></td>
+					<td class="numero captura" data-nombre="Llegaron"><input th:field="*{recibidas[__${p.id}__]}" th:id="|recibida-${p.id}|" th:errorclass="invalido" type="number" inputmode="numeric" min="0" max="999999" step="1" required th:aria-label="|Llegaron de ${p.nombre}|"></td>
+				</tr>
+			</tbody>
+		</table>
+		<p class="bajada separada">Al guardar, el pedido se cierra y ya no se puede cambiar. Lo que faltó volverá a sugerirse.</p>
+		<div class="acciones separada">
+			<button class="principal" type="submit">Guardar recepción</button>
+			<a class="boton secundario" th:href="@{/pedidos/{id}(id=${pedido.id})}">Cancelar</a>
+		</div>
+	</form>
+	<script th:src="@{/un-envio.js}" defer></script>
+</section>
+</body>
+</html>

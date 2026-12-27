@@ -33,8 +33,28 @@ public interface ExistenciaRepository extends JpaRepository<Existencia, Long> {
 	@Query("select e from Existencia e join fetch e.producto where e.id = :id")
 	Optional<Existencia> conProducto(long id);
 
-	@Query("select e from Existencia e join fetch e.producto where e.id in :ids")
+	@Query("select e from Existencia e join fetch e.producto p where e.id in :ids order by p.nombre, p.id")
 	List<Existencia> conProductos(Collection<Long> ids);
+
+	@Query("select e from Existencia e join fetch e.producto p where p.activo = true order by p.nombre, p.id")
+	List<Existencia> activas();
+
+	/** Productos con unidades en bodega; primero los que menos tienen en tienda. */
+	@Query(value = """
+			select e from Existencia e join fetch e.producto p
+			where p.activo = true and e.bodega > 0
+			and (cast(function('unaccent', lower(p.nombre)) as string)
+					like concat('%', cast(function('unaccent', lower(:texto)) as string), '%')
+				or lower(p.codigo) like concat('%', lower(:texto), '%'))
+			order by e.tienda, p.nombre, p.id
+			""", countQuery = """
+			select count(e) from Existencia e join e.producto p
+			where p.activo = true and e.bodega > 0
+			and (cast(function('unaccent', lower(p.nombre)) as string)
+					like concat('%', cast(function('unaccent', lower(:texto)) as string), '%')
+				or lower(p.codigo) like concat('%', lower(:texto), '%'))
+			""")
+	Page<Existencia> conBodega(String texto, Pageable pagina);
 
 	/** Bloquea los saldos del producto hasta el fin de la transacción: los cambios simultáneos hacen fila. */
 	@Lock(LockModeType.PESSIMISTIC_WRITE)

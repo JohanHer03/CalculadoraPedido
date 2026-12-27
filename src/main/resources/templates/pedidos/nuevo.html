@@ -1,0 +1,58 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{plantilla :: pagina('Preparar pedido', ~{::section})}">
+<body>
+<section>
+	<h1>Preparar pedido</h1>
+	<p class="bajada" th:if="${sugerencia.hayHistorial}" th:with="d=${sugerencia.parametros}" th:text="|Calculado con las ventas de ${d.diasVenta == 1 ? 'ayer' : 'los últimos ' + d.diasVenta + ' días, hasta ayer'}. Cubre ${d.diasObjetivo()} días: ${d.diasCobertura} hasta el siguiente pedido, ${d.diasEntrega} de entrega y ${d.diasSeguridad} de reserva.|"></p>
+	<p class="nota separada" th:unless="${sugerencia.hayHistorial}">Todavía no hay un día completo de ventas para calcular. Escribe tú las cantidades; desde mañana habrá sugerencias.</p>
+	<form th:object="${formulario}" th:action="@{/pedidos/nuevo}" method="post" data-un-envio>
+		<p class="error separada" role="alert" th:each="mensaje : ${#fields.globalErrors()}" th:text="${mensaje}"></p>
+		<input type="hidden" name="clave" th:value="${formulario.clave}">
+		<input type="hidden" name="ultimoPedido" th:value="${formulario.ultimoPedido}">
+		<p class="vacio" th:if="${sugerencia.hayHistorial and sugerencia.porPedir().empty}">Lo que tienes y lo que viene en camino alcanza. No hace falta pedir nada.</p>
+		<table class="separada" th:unless="${sugerencia.porPedir().empty}" th:with="lineas=${sugerencia.porPedir()}">
+			<caption th:text="${lineas.size() == 1} ? '1 producto por pedir' : |${lineas.size()} productos por pedir|"></caption>
+			<thead th:replace="~{:: encabezados}"></thead>
+			<tbody><tr th:each="linea : ${lineas}"><th:block th:replace="~{:: celdas}"></th:block></tr></tbody>
+		</table>
+		<details class="separada" th:unless="${sugerencia.suficientes().empty}" th:with="lineas=${sugerencia.suficientes()}" th:open="${sugerencia.porPedir().empty}">
+			<summary th:text="${lineas.size() == 1} ? 'Otro producto que no hace falta pedir' : |Otros ${lineas.size()} productos que no hace falta pedir|"></summary>
+			<table>
+				<thead th:fragment="encabezados">
+					<tr>
+						<th scope="col">Producto</th>
+						<th scope="col" class="numero">Venta por día</th>
+						<th scope="col" class="numero">Tienda</th>
+						<th scope="col" class="numero">Bodega</th>
+						<th scope="col" class="numero">En camino</th>
+						<th scope="col" class="numero">Sugerido</th>
+						<th scope="col" class="numero">Pedir</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr th:each="linea : ${lineas}">
+						<th:block th:fragment="celdas" th:with="e=${linea.existencia}, p=${linea.existencia.producto}">
+							<td class="producto">
+								<div class="nombre" th:text="${p.nombre}"></div>
+								<div class="codigo" th:text="${p.codigo}"></div>
+							</td>
+							<td class="numero" data-nombre="Venta por día" th:text="${#numbers.formatDecimal(linea.ventaDiaria, 1, 'COMMA', 1, 'POINT')}"></td>
+							<td class="numero" data-nombre="Tienda" th:classappend="${e.tienda == 0} ? 'agotado'" th:text="${#numbers.formatInteger(e.tienda, 1, 'COMMA')}"></td>
+							<td class="numero" data-nombre="Bodega" th:classappend="${e.bodega == 0} ? 'agotado'" th:text="${#numbers.formatInteger(e.bodega, 1, 'COMMA')}"></td>
+							<td class="numero" data-nombre="En camino" th:text="${#numbers.formatInteger(linea.enCamino, 1, 'COMMA')}"></td>
+							<td class="numero total" data-nombre="Sugerido" th:text="${#numbers.formatInteger(linea.cantidad, 1, 'COMMA')}"></td>
+							<td class="numero captura" data-nombre="Pedir"><input th:field="*{cantidades[__${p.id}__]}" th:id="|cantidad-${p.id}|" th:errorclass="invalido" type="number" inputmode="numeric" min="0" max="999999" step="1" th:aria-label="|Pedir de ${p.nombre}|"></td>
+						</th:block>
+					</tr>
+				</tbody>
+			</table>
+		</details>
+		<div class="acciones separada">
+			<button class="principal" type="submit">Enviar pedido</button>
+			<a class="boton secundario" th:href="@{/pedidos}">Cancelar</a>
+		</div>
+	</form>
+	<script th:src="@{/un-envio.js}" defer></script>
+</section>
+</body>
+</html>

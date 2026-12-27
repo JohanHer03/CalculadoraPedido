@@ -1,0 +1,48 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{plantilla :: pagina('Pasar a tienda', ~{::section})}">
+<body>
+<section>
+	<h1>Pasar a tienda</h1>
+	<p class="bajada">Escribe cuántas unidades llevas de bodega a tienda. Primero están los productos que menos tienen en tienda.</p>
+	<form class="filtros" th:action="@{/traspaso}" method="get" role="search">
+		<label class="oculto" for="buscar">Buscar por nombre o código</label>
+		<input id="buscar" name="buscar" type="search" placeholder="Nombre o código" th:value="${buscar}">
+		<button class="secundario" type="submit">Buscar</button>
+	</form>
+	<form th:object="${formulario}" th:action="@{/traspaso}" method="post" data-un-envio>
+		<p class="error" role="alert" th:each="mensaje : ${#fields.globalErrors()}" th:text="${mensaje}"></p>
+		<input type="hidden" name="buscar" th:value="${buscar}">
+		<input type="hidden" name="pagina" th:value="${existencias.number}">
+		<p class="vacio" th:if="${existencias.empty}" th:text="${buscar.isBlank()} ? 'No hay unidades en bodega.' : 'Ningún producto con unidades en bodega coincide con tu búsqueda.'"></p>
+		<table th:unless="${existencias.empty}">
+			<caption class="oculto">Productos con unidades en bodega</caption>
+			<thead>
+				<tr>
+					<th scope="col">Producto</th>
+					<th scope="col" class="numero">Tienda</th>
+					<th scope="col" class="numero">Bodega</th>
+					<th scope="col" class="numero">Pasar</th>
+				</tr>
+			</thead>
+			<tbody>
+				<tr th:each="e : ${existencias}" th:with="p=${e.producto}">
+					<td class="producto">
+						<div class="nombre" th:text="${p.nombre}"></div>
+						<div class="codigo" th:text="${p.codigo}"></div>
+					</td>
+					<td class="numero" data-nombre="Tienda" th:classappend="${e.tienda == 0} ? 'agotado'" th:text="${#numbers.formatInteger(e.tienda, 1, 'COMMA')}"></td>
+					<td class="numero" data-nombre="Bodega" th:text="${#numbers.formatInteger(e.bodega, 1, 'COMMA')}"></td>
+					<td class="numero captura" data-nombre="Pasar">
+						<input type="hidden" th:name="|bodegaVista[${p.id}]|" th:value="${e.bodega}">
+						<input th:field="*{cantidades[__${p.id}__]}" th:id="|cantidad-${p.id}|" th:errorclass="invalido" type="number" inputmode="numeric" min="0" th:max="${e.bodega}" step="1" th:aria-label="|Pasar de ${p.nombre}|">
+					</td>
+				</tr>
+			</tbody>
+		</table>
+		<button class="principal separada" type="submit" th:unless="${existencias.empty}">Pasar a tienda</button>
+	</form>
+	<nav th:replace="~{fragmentos :: paginas(${existencias}, @{/traspaso(buscar=${buscar}, pagina=${existencias.number - 1})}, @{/traspaso(buscar=${buscar}, pagina=${existencias.number + 1})})}"></nav>
+	<script th:src="@{/un-envio.js}" defer></script>
+</section>
+</body>
+</html>

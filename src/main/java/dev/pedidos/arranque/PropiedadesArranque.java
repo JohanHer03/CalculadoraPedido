@@ -14,9 +14,11 @@ import dev.pedidos.usuarios.Rol;
  *
  * @param usuarios primeros usuarios; el primero debe ser administrador
  * @param catalogo archivo opcional con productos y saldos
+ * @param ventas   archivo opcional con las ventas ficticias del último mes; solo para la demo
  */
 @ConfigurationProperties("arranque")
-record PropiedadesArranque(@DefaultValue List<UsuarioInicial> usuarios, @Nullable Resource catalogo) {
+record PropiedadesArranque(@DefaultValue List<UsuarioInicial> usuarios, @Nullable Resource catalogo,
+		@Nullable Resource ventas) {
 
 	record UsuarioInicial(String usuario, String nombre, String clave, Rol rol) {
 	}

@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -86,10 +87,26 @@ public class VentaService {
 	/** @param deTodos si es falso, solo incluye las ventas de ese usuario */
 	@Transactional(readOnly = true)
 	public VentasDelDia delDia(LocalDate dia, boolean deTodos, long idUsuario, Pageable pagina) {
-		Instant desde = dia.atStartOfDay(ZoneId.systemDefault()).toInstant();
-		Instant hasta = dia.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant();
+		Instant desde = inicioDe(dia);
+		Instant hasta = inicioDe(dia.plusDays(1));
 		return new VentasDelDia(ventas.entre(desde, hasta, deTodos, idUsuario, pagina),
 				ventas.totalEntre(desde, hasta, deTodos, idUsuario).orElse(BigDecimal.ZERO));
+	}
+
+	/**
+	 * Unidades vendidas en los días completos anteriores a {@code hoy}. Hoy no cuenta porque todavía no termina, y
+	 * los días previos a la primera venta tampoco: contarlos bajaría el promedio de una tienda recién registrada.
+	 */
+	@Transactional(readOnly = true)
+	public HistorialVentas historial(LocalDate hoy, int maxDias) {
+		LocalDate primerDia = ventas.primera().map(momento -> LocalDate.ofInstant(momento, ZoneId.systemDefault())).orElse(hoy);
+		int dias = (int) Math.clamp(ChronoUnit.DAYS.between(primerDia, hoy), 0, maxDias);
+		return new HistorialVentas(dias, ventas.unidadesEntre(inicioDe(hoy.minusDays(dias)), inicioDe(hoy)).stream()
+				.collect(Collectors.toMap(UnidadesVendidas::idProducto, UnidadesVendidas::unidades)));
+	}
+
+	private static Instant inicioDe(LocalDate dia) {
+		return dia.atStartOfDay(ZoneId.systemDefault()).toInstant();
 	}
 
 	private static void rechazarSiHayProblemas(List<Cotizacion.Linea> lineas) {

@@ -1,0 +1,45 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{plantilla :: pagina(|Pedido ${pedido.id}|, ~{::section})}">
+<body>
+<section class="media">
+	<p class="error" role="alert" th:if="${error}" th:text="${error}"></p>
+	<div class="encabezado">
+		<div>
+			<h1 th:text="|Pedido ${pedido.id}|"></h1>
+			<p class="bajada" th:text="|Enviado el ${#temporals.format(pedido.creadoEn.atZone(zona), 'dd/MM/yyyy HH:mm')} por ${pedido.usuario.nombre}.|"></p>
+			<p class="bajada" th:if="${pedido.enCamino}"><strong class="en-camino">En camino</strong></p>
+			<p class="bajada" th:unless="${pedido.enCamino}" th:text="|Recibido el ${#temporals.format(pedido.recibidoEn.atZone(zona), 'dd/MM/yyyy HH:mm')} por ${pedido.receptor.nombre}.|"></p>
+		</div>
+		<th:block sec:authorize="hasAnyRole('ADMIN', 'BODEGA')">
+			<a class="boton principal" th:if="${pedido.enCamino}" th:href="@{/pedidos/{id}/recepcion(id=${pedido.id})}">Recibir pedido</a>
+			<a class="boton principal" th:unless="${pedido.enCamino}" th:href="@{/traspaso}">Pasar a tienda</a>
+		</th:block>
+	</div>
+	<table>
+		<caption class="oculto">Productos del pedido</caption>
+		<thead>
+			<tr>
+				<th scope="col">Producto</th>
+				<th scope="col" class="numero">Pedidas</th>
+				<th scope="col" class="numero" th:unless="${pedido.enCamino}">Llegaron</th>
+				<th scope="col" class="numero" th:unless="${pedido.enCamino}">Diferencia</th>
+			</tr>
+		</thead>
+		<tbody>
+			<tr th:each="linea : ${pedido.lineas}">
+				<td class="producto">
+					<div class="nombre" th:text="${linea.producto.nombre}"></div>
+					<div class="codigo" th:text="${linea.producto.codigo}"></div>
+				</td>
+				<td class="numero" data-nombre="Pedidas" th:text="${#numbers.formatInteger(linea.cantidad, 1, 'COMMA')}"></td>
+				<th:block th:unless="${pedido.enCamino}" th:with="diferencia=${linea.recibida == null ? 0 : linea.recibida - linea.cantidad}">
+					<td class="numero total" data-nombre="Llegaron" th:text="${#numbers.formatInteger(linea.recibida, 1, 'COMMA')}"></td>
+					<td class="numero" data-nombre="Diferencia" th:classappend="${diferencia < 0} ? 'agotado'" th:text="${diferencia == 0 ? 'Completo' : (diferencia > 0 ? '+' : '') + #numbers.formatInteger(diferencia, 1, 'COMMA')}"></td>
+				</th:block>
+			</tr>
+		</tbody>
+	</table>
+	<p><a th:href="@{/pedidos}">Volver a pedidos</a></p>
+</section>
+</body>
+</html>

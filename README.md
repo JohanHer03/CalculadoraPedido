@@ -2,7 +2,8 @@
 
 Sistema de inventario para una tienda de souvenirs que responde una pregunta: **¿cuánto hay que pedir?**
 
-Lleva los saldos de tienda y de bodega, registra quién cambió qué, y calcula el pedido según las ventas.
+Cubre el ciclo completo: la venta baja el saldo de tienda, el sistema sugiere el pedido, bodega lo recibe y lo pasa a tienda.
+Cada cambio de saldo queda registrado.
 
 **Tecnologías:** Java 21, Spring Boot 4, Spring Security, JPA, PostgreSQL, Flyway, Thymeleaf, JUnit, Testcontainers, Docker y GitHub Actions.
 
@@ -15,15 +16,15 @@ docker compose up --build
 ```
 
 - <http://localhost:8080>: calculadora de pedidos, sin iniciar sesión.
-- <http://localhost:8080/productos>: el sistema, con 40 souvenirs ficticios.
+- <http://localhost:8080/productos>: el sistema, con 40 souvenirs y un mes de ventas, todo ficticio.
 - <http://localhost:8080/docs>: documentación de la API.
 
 Entra con uno de estos usuarios de prueba:
 
 | Rol | Usuario | Contraseña | Qué probar |
 |---|---|---|---|
-| Bodega | `bodega` | `demo-bodega-2026` | Ajustar el saldo de bodega y ver el movimiento en el historial |
-| Vendedor | `vendedor` | `demo-vendedor-2026` | Vender varios productos y ver cómo baja el saldo de tienda |
+| Bodega | `bodega` | `demo-bodega-2026` | Recibir el pedido y pasar unidades a tienda |
+| Vendedor | `vendedor` | `demo-vendedor-2026` | Vender y preparar el pedido de la semana |
 
 Solo existen en el perfil `demo`, con datos ficticios.
 
@@ -39,6 +40,9 @@ Solo existen en el perfil `demo`, con datos ficticios.
 | Ver el historial de movimientos | ✓ | ✓ | |
 | Vender | ✓ | | ✓ |
 | Ver las ventas | Todas | | Las suyas |
+| Preparar y enviar el pedido | ✓ | | ✓ |
+| Ver los pedidos | ✓ | ✓ | ✓ |
+| Recibir el pedido y pasar unidades a tienda | ✓ | ✓ | |
 | Agregar, editar e importar productos | ✓ | | |
 | Crear usuarios y cambiar sus roles | ✓ | | |
 
@@ -47,7 +51,7 @@ Solo existen en el perfil `demo`, con datos ficticios.
 - [x] Calculadora de pedidos con archivo CSV o Excel
 - [x] Etapa 1: usuarios, roles, productos y saldos con historial
 - [x] Etapa 2: ventas que descuentan el saldo de tienda
-- [ ] Etapa 3: pedido con datos reales, recepción y traspaso de bodega a tienda
+- [x] Etapa 3: pedido con datos reales, recepción y traspaso de bodega a tienda
 - [ ] Etapa 4: configuración, cancelaciones y resumen general
 
 ## La regla del pedido
@@ -62,6 +66,9 @@ Ejemplo: se vendieron 300 unidades en 30 días y quedan 40. Si se pide cada lune
 pedido debe alcanzar hasta el miércoles de la otra semana: 7 + 2 días, más 3 de seguridad. Se necesitan
 10 × 12 = 120, así que se piden **80**.
 
+Dentro del sistema, el stock es lo que hay en tienda, en bodega y en camino. Las ventas son las de los últimos 30 días
+completos, o menos si la tienda lleva poco tiempo registrada.
+
 ## Decisiones
 
 - **Ningún saldo cambia sin rastro.** Cada cambio guarda un movimiento en la misma transacción, y la base de datos
@@ -71,6 +78,9 @@ pedido debe alcanzar hasta el miércoles de la otra semana: 7 + 2 días, más 3 
 - **No se vende más de lo que hay.** Al cobrar se bloquean los productos de la venta, siempre en el mismo orden para que
   dos ventas simultáneas no se traben. Si uno no alcanza, no se vende ninguno.
 - **Un doble clic no cobra dos veces.** Cada venta lleva una clave única: repetir el cobro lleva a la misma venta.
+- **No se pide dos veces lo mismo.** Lo que viene en camino cuenta como stock. Si alguien envía un pedido mientras otra
+  persona prepara el suyo, el segundo se rechaza para que revise las cantidades.
+- **Se recibe lo que llegó, no lo que se pidió.** Lo que faltó deja de estar en camino y vuelve a sugerirse.
 - **Se cobra el total que se vio.** Si un precio cambió mientras tanto, se muestra el nuevo total antes de cobrar.
 - **Reimportar el catálogo no toca los saldos.** Un archivo viejo no debe deshacer la operación del día.
 - **Los cambios de acceso valen de inmediato.** Al desactivar a alguien, o cambiar su rol o contraseña, se cierran sus sesiones.
@@ -131,5 +141,7 @@ que responde. Al llegar a `main`, además publica la imagen en GitHub Container 
 
 - Las sesiones viven en memoria: al reiniciar hay que volver a entrar, y solo puede haber una instancia.
 - No limita los intentos de inicio de sesión.
+- Los días del ciclo (7 entre pedidos, 2 de entrega y 3 de reserva) están fijos en el sistema.
+- Cada pedido se recibe una sola vez y no se puede cancelar.
 - Las ventas registran solo el total: no hay formas de pago, descuentos ni cancelaciones.
 - El promedio de ventas trata igual todos los días: no considera temporadas, promociones ni días sin stock.

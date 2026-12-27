@@ -36,8 +36,9 @@ class ConfiguracionSeguridad {
 						.requestMatchers("/usuarios/**", "/productos/nuevo", "/productos/importar", "/productos/*/editar")
 						.hasRole("ADMIN")
 						.requestMatchers("/productos/*/ajuste", "/productos/*/movimientos").hasAnyRole("ADMIN", "BODEGA")
-						.requestMatchers("/ventas/**").hasAnyRole("ADMIN", "VENDEDOR")
-						.requestMatchers("/productos", "/mi-clave").authenticated()
+						.requestMatchers("/ventas/**", "/pedidos/nuevo").hasAnyRole("ADMIN", "VENDEDOR")
+						.requestMatchers("/traspaso", "/pedidos/*/recepcion").hasAnyRole("ADMIN", "BODEGA")
+						.requestMatchers("/productos", "/pedidos", "/pedidos/*", "/mi-clave").authenticated()
 						// Una ruta nueva queda cerrada hasta que alguien decida quién puede usarla.
 						.anyRequest().denyAll())
 				// El cálculo público no usa la sesión ni guarda nada, así que no necesita protección CSRF.

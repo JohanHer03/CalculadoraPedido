@@ -21,6 +21,9 @@ spring:
 server:
   port: ${PORT:8080}
   forward-headers-strategy: native
+  tomcat:
+    # El formulario del pedido envía un campo por producto.
+    max-parameter-count: 5000
   servlet:
     session:
       timeout: 8h

@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import java.math.BigDecimal;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
@@ -129,6 +131,48 @@ class InventarioServiceTest {
 				.isThrownBy(() -> inventario.ajustar(id, Ubicacion.TIENDA, 10, 5, "Conteo", admin.getId()));
 
 		assertThat(escenario.saldo(id, "TIENDA")).isEqualTo(10);
+	}
+
+	@Test
+	void traspasarBajaBodegaYSubeTiendaPorIgual() {
+		long id = escenario.producto("A", 1, 20, admin);
+		long intacto = escenario.producto("B", 1, 5, admin);
+
+		int unidades = inventario.traspasarATienda(conNulos(id, 8, intacto, null), Map.of(id, 20, intacto, 5), admin.getId());
+
+		assertThat(unidades).isEqualTo(8);
+		assertThat(escenario.saldo(id, "TIENDA")).isEqualTo(9);
+		assertThat(escenario.saldo(id, "BODEGA")).isEqualTo(12);
+		assertThat(inventario.movimientos(id, PAGINA).getContent().subList(0, 2))
+				.allSatisfy(movimiento -> assertThat(movimiento.getTipo()).isEqualTo(TipoMovimiento.TRASPASO))
+				.extracting(Movimiento::getCantidad).containsExactly(8, -8);
+		assertThat(escenario.movimientos(intacto)).isEqualTo(2);
+	}
+
+	@Test
+	void unTraspasoQueNoAlcanzaORepetidoNoMueveNada() {
+		long id = escenario.producto("A", 1, 20, admin);
+		long corto = escenario.producto("B", 1, 5, admin);
+
+		assertThatExceptionOfType(ReglaNegocioException.class)
+				.isThrownBy(() -> inventario.traspasarATienda(Map.of(id, 1, corto, 6), Map.of(id, 20, corto, 5), admin.getId()))
+				.withMessage("No se pasó nada. Imán B: solo hay 5 en bodega.");
+		inventario.traspasarATienda(Map.of(id, 8), Map.of(id, 20), admin.getId());
+		assertThatExceptionOfType(ReglaNegocioException.class)
+				.isThrownBy(() -> inventario.traspasarATienda(Map.of(id, 8), Map.of(id, 20), admin.getId()))
+				.withMessageContaining("cambió y ahora es 12");
+		assertThatExceptionOfType(ReglaNegocioException.class)
+				.isThrownBy(() -> inventario.traspasarATienda(Map.of(id, 0), Map.of(id, 12), admin.getId()));
+
+		assertThat(escenario.saldo(id, "TIENDA")).isEqualTo(9);
+		assertThat(escenario.saldo(corto, "BODEGA")).isEqualTo(5);
+	}
+
+	private static Map<Long, Integer> conNulos(long uno, Integer cantidadUno, long dos, Integer cantidadDos) {
+		Map<Long, Integer> cantidades = new HashMap<>();
+		cantidades.put(uno, cantidadUno);
+		cantidades.put(dos, cantidadDos);
+		return cantidades;
 	}
 
 	@Test

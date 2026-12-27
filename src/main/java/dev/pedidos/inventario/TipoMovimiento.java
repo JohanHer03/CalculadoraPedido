@@ -3,7 +3,9 @@ package dev.pedidos.inventario;
 public enum TipoMovimiento {
 	CARGA_INICIAL("Carga inicial"),
 	AJUSTE("Ajuste por conteo"),
-	VENTA("Venta");
+	VENTA("Venta"),
+	RECEPCION("Recepción de pedido"),
+	TRASPASO("Traspaso a tienda");
 
 	private final String titulo;
 

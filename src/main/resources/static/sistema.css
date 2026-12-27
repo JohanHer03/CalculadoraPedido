@@ -56,6 +56,12 @@ caption { padding-bottom: .5rem; color: var(--tinta-suave); text-align: left; }
 .media table { margin-top: 1.5rem; }
 .filtros .fecha { width: auto; }
 
+.separada { margin-top: 1.5rem; }
+.en-camino { padding: 0 .5rem; border-radius: .1875rem; background: var(--etiqueta); font-weight: 700; }
+.captura input:not([type=hidden]) { width: 6.5rem; text-align: right; }
+.captura input.invalido { border: 2px solid var(--alerta); }
+summary { padding: .5rem 0; font-weight: 500; cursor: pointer; }
+
 .venta { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); grid-template-rows: auto auto auto 1fr; column-gap: 2.5rem; align-items: start; }
 .venta > h1, .venta > .error { grid-column: 1 / -1; }
 .venta > .error { margin: 1rem 0 0; }

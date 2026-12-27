@@ -2,6 +2,7 @@ package dev.pedidos.ventas;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -20,6 +21,16 @@ public interface VentaRepository extends JpaRepository<Venta, Long> {
 			where v.id = :id and (:deTodos = true or v.usuario.id = :idUsuario)
 			""")
 	Optional<Venta> conLineas(long id, boolean deTodos, long idUsuario);
+
+	@Query("select min(v.creadoEn) from Venta v")
+	Optional<Instant> primera();
+
+	@Query("""
+			select new dev.pedidos.ventas.UnidadesVendidas(l.producto.id, sum(l.cantidad))
+			from VentaLinea l where l.venta.creadoEn >= :desde and l.venta.creadoEn < :hasta
+			group by l.producto.id
+			""")
+	List<UnidadesVendidas> unidadesEntre(Instant desde, Instant hasta);
 
 	@Query(value = """
 			select new dev.pedidos.ventas.ResumenVenta(v.id, v.creadoEn, u.nombre, sum(l.cantidad), v.total)

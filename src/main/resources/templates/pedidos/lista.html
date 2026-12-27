@@ -1,0 +1,38 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{plantilla :: pagina('Pedidos', ~{::section})}">
+<body>
+<section>
+	<div class="encabezado">
+		<h1>Pedidos</h1>
+		<a class="boton principal" th:href="@{/pedidos/nuevo}" sec:authorize="hasAnyRole('ADMIN', 'VENDEDOR')">Preparar pedido</a>
+	</div>
+	<p class="vacio" th:if="${pedidos.empty}">Todavía no hay pedidos.</p>
+	<table class="separada" th:unless="${pedidos.empty}">
+		<caption class="oculto">Pedidos, del más reciente al más antiguo</caption>
+		<thead>
+			<tr>
+				<th scope="col">Pedido</th>
+				<th scope="col">Enviado</th>
+				<th scope="col">Por</th>
+				<th scope="col" class="numero">Productos</th>
+				<th scope="col" class="numero">Unidades</th>
+				<th scope="col">Estado</th>
+				<th scope="col" sec:authorize="hasAnyRole('ADMIN', 'BODEGA')"><span class="oculto">Acciones</span></th>
+			</tr>
+		</thead>
+		<tbody>
+			<tr th:each="p : ${pedidos}">
+				<td class="producto"><a th:href="@{/pedidos/{id}(id=${p.id})}" th:text="|Pedido ${p.id}|"></a></td>
+				<td data-nombre="Enviado" th:text="${#temporals.format(p.creadoEn.atZone(zona), 'dd/MM/yyyy')}"></td>
+				<td data-nombre="Por" th:text="${p.enviadoPor}"></td>
+				<td class="numero" data-nombre="Productos" th:text="${#numbers.formatInteger(p.productos, 1, 'COMMA')}"></td>
+				<td class="numero" data-nombre="Unidades" th:text="${#numbers.formatInteger(p.unidades, 1, 'COMMA')}"></td>
+				<td><strong class="en-camino" th:if="${p.recibidoEn == null}">En camino</strong><span th:unless="${p.recibidoEn == null}" th:text="|Recibido el ${#temporals.format(p.recibidoEn.atZone(zona), 'dd/MM/yyyy')}|"></span></td>
+				<td class="enlaces" sec:authorize="hasAnyRole('ADMIN', 'BODEGA')"><a th:if="${p.recibidoEn == null}" th:href="@{/pedidos/{id}/recepcion(id=${p.id})}" th:aria-label="|Recibir el pedido ${p.id}|">Recibir</a></td>
+			</tr>
+		</tbody>
+	</table>
+	<nav th:replace="~{fragmentos :: paginas(${pedidos}, @{/pedidos(pagina=${pedidos.number - 1})}, @{/pedidos(pagina=${pedidos.number + 1})})}"></nav>
+</section>
+</body>
+</html>

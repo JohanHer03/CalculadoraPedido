@@ -4,6 +4,7 @@ spring:
     password: ${DATABASE_PASSWORD:pedidos-local}
 arranque:
   catalogo: classpath:demo/catalogo-souvenirs.csv
+  ventas: classpath:static/ejemplo.csv
   usuarios:
     - usuario: admin
       nombre: Administración

@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -49,6 +50,66 @@ public class InventarioService {
 	@Transactional(readOnly = true)
 	public List<Existencia> obtenerTodos(Set<Long> idsProductos) {
 		return exigirTodos(existencias.conProductos(idsProductos), idsProductos);
+	}
+
+	@Transactional(readOnly = true)
+	public List<Existencia> activos() {
+		return existencias.activas();
+	}
+
+	@Transactional(readOnly = true)
+	public Page<Existencia> disponiblesParaTraspaso(String texto, Pageable pagina) {
+		return existencias.conBodega(texto.strip(), pagina);
+	}
+
+	/**
+	 * Pasa unidades de bodega a tienda, todo o nada. Las cantidades nulas o en cero se ignoran.
+	 *
+	 * @param bodegaVista saldo de bodega que veía quien hizo el traspaso. Si ya cambió se rechaza, para que un
+	 *                    envío repetido no pase las unidades dos veces.
+	 * @return unidades traspasadas
+	 */
+	public int traspasarATienda(Map<Long, Integer> cantidades, Map<Long, Integer> bodegaVista, long idUsuario) {
+		Map<Long, Integer> pedidas = cantidades.entrySet().stream()
+				.filter(pedida -> pedida.getValue() != null && pedida.getValue() > 0)
+				.collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+		if (pedidas.isEmpty()) {
+			throw new ReglaNegocioException("Escribe cuántas unidades pasar de al menos un producto.");
+		}
+		List<Existencia> bloqueadas = bloquearTodos(pedidas.keySet());
+		String problemas = bloqueadas.stream()
+				.map(existencia -> problemaDeTraspaso(existencia, pedidas.get(existencia.getProducto().getId()),
+						bodegaVista.get(existencia.getProducto().getId())))
+				.filter(Objects::nonNull)
+				.collect(Collectors.joining(" "));
+		if (!problemas.isEmpty()) {
+			throw new ReglaNegocioException("No se pasó nada. " + problemas);
+		}
+		Usuario usuario = usuarios.getReferenceById(idUsuario);
+		for (Existencia existencia : bloqueadas) {
+			int cantidad = pedidas.get(existencia.getProducto().getId());
+			cambiarSaldo(existencia, Ubicacion.BODEGA, -cantidad, TipoMovimiento.TRASPASO, "De bodega a tienda", usuario);
+			cambiarSaldo(existencia, Ubicacion.TIENDA, cantidad, TipoMovimiento.TRASPASO, "De bodega a tienda", usuario);
+		}
+		return pedidas.values().stream().mapToInt(Integer::intValue).sum();
+	}
+
+	private static String problemaDeTraspaso(Existencia existencia, int cantidad, Integer vista) {
+		String nombre = existencia.getProducto().getNombre();
+		if (vista == null || vista != existencia.getBodega()) {
+			return "%s: el saldo de bodega cambió y ahora es %d.".formatted(nombre, existencia.getBodega());
+		}
+		if (cantidad > existencia.getBodega()) {
+			return "%s: solo hay %d en bodega.".formatted(nombre, existencia.getBodega());
+		}
+		return null;
+	}
+
+	/** Suma a bodega lo que llegó de un pedido. La existencia debe venir de {@link #bloquearTodos}. */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public void sumarRecepcion(Existencia existencia, int cantidad, long idPedido, long idUsuario) {
+		cambiarSaldo(existencia, Ubicacion.BODEGA, cantidad, TipoMovimiento.RECEPCION, "Pedido " + idPedido,
+				usuarios.getReferenceById(idUsuario));
 	}
 
 	/** Bloquea los saldos hasta que termine la transacción de quien llama. */
