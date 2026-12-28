@@ -1,0 +1,92 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{plantilla :: pagina('Resumen', ~{::section})}">
+<body>
+<section class="resumen" th:with="r=${resumen}, ciclo=${resumen.ciclo}">
+	<div class="encabezado">
+		<div>
+			<h1>Resumen</h1>
+			<p class="bajada" th:with="hoy=${r.dias[0].cobrado}" th:text="${hoy.ventas == 0 ? 'Hoy todavía no hay ventas.' : 'Hoy: ' + (hoy.ventas == 1 ? '1 venta' : #numbers.formatInteger(hoy.ventas, 1, 'COMMA') + ' ventas') + ' por $' + #numbers.formatDecimal(hoy.total, 1, 'COMMA', 2, 'POINT') + '.'}"></p>
+		</div>
+		<a class="boton principal" th:href="@{/pedidos/nuevo}">Preparar pedido</a>
+	</div>
+
+	<div class="principal-resumen">
+		<h2>Por agotarse en tienda</h2>
+		<p class="bajada" th:text="${ciclo.diasSeguridad == 0} ? 'Productos sin unidades en tienda.' : |Sin unidades en tienda, o con menos de ${ciclo.diasSeguridad == 1 ? 'un día' : ciclo.diasSeguridad + ' días'} de venta.|"></p>
+		<p class="vacio" th:if="${r.porAgotarse.empty}">Ninguno. La tienda está surtida.</p>
+		<table th:unless="${r.porAgotarse.empty}" th:with="mostrados=${r.porAgotarse.size() > 10 ? 10 : r.porAgotarse.size()}">
+			<caption th:if="${r.porAgotarse.size() > 10}" th:text="|Los 10 más urgentes de ${r.porAgotarse.size()}|"></caption>
+			<caption class="oculto" th:unless="${r.porAgotarse.size() > 10}">Productos por agotarse</caption>
+			<thead>
+				<tr>
+					<th scope="col">Producto</th>
+					<th scope="col" class="numero">Venta por día</th>
+					<th scope="col" class="numero">Tienda</th>
+					<th scope="col" class="numero">Bodega</th>
+					<th scope="col">Qué hacer</th>
+				</tr>
+			</thead>
+			<tbody>
+				<tr th:each="f : ${r.porAgotarse.subList(0, mostrados)}" th:with="e=${f.linea.existencia}, p=${f.linea.existencia.producto}">
+					<td class="producto">
+						<div class="nombre" th:text="${p.nombre}"></div>
+						<div class="codigo" th:text="${p.codigo}"></div>
+					</td>
+					<td class="numero" data-nombre="Venta por día" th:text="${#numbers.formatDecimal(f.linea.ventaDiaria, 1, 'COMMA', 1, 'POINT')}"></td>
+					<td class="numero" data-nombre="Tienda" th:classappend="${e.tienda == 0} ? 'agotado'" th:text="${#numbers.formatInteger(e.tienda, 1, 'COMMA')}"></td>
+					<td class="numero" data-nombre="Bodega" th:classappend="${e.bodega == 0} ? 'agotado'" th:text="${#numbers.formatInteger(e.bodega, 1, 'COMMA')}"></td>
+					<td th:switch="${f.accion().name()}">
+						<a th:case="'PASAR'" th:href="@{/traspaso(buscar=${p.codigo})}" th:aria-label="|Pasar a tienda ${p.nombre}|">Pasar a tienda</a>
+						<span th:case="'ESPERAR'" th:text="|Vienen ${#numbers.formatInteger(f.linea.enCamino, 1, 'COMMA')} en camino|"></span>
+						<span th:case="*">Pedir</span>
+					</td>
+				</tr>
+			</tbody>
+		</table>
+	</div>
+
+	<div class="lateral-resumen">
+		<div>
+			<h2>Pedidos</h2>
+			<p th:if="${r.porPedir.empty}">No hace falta pedir nada.</p>
+			<p th:unless="${r.porPedir.empty}">La calculadora sugiere pedir <strong th:text="${r.unidadesPorPedir() == 1} ? '1 unidad' : |${#numbers.formatInteger(r.unidadesPorPedir(), 1, 'COMMA')} unidades|"></strong> <span th:text="${r.porPedir.size() == 1} ? 'de 1 producto.' : |de ${r.porPedir.size()} productos.|"></span></p>
+			<ul class="entregas" th:unless="${r.entregas.empty}">
+				<li th:each="e : ${r.entregas}">
+					<a th:href="@{/pedidos/{id}(id=${e.pedido.id})}" th:text="|Pedido ${e.pedido.id}|"></a>
+					<span th:classappend="${e.atrasada} ? 'agotado'" th:text="|${e.atrasada ? 'Debía llegar' : 'Llega'} el ${#temporals.format(e.esperada, 'dd/MM/yyyy')}|"></span>
+				</li>
+			</ul>
+			<p class="bajada" th:if="${r.entregas.empty}">No hay pedidos en camino.</p>
+			<p class="bajada"><span th:text="|Ciclo: ${ciclo.diasCobertura} días entre pedidos, ${ciclo.diasEntrega} de entrega y ${ciclo.diasSeguridad} de reserva.|"></span> <a th:href="@{/ciclo}">Cambiar los días</a></p>
+		</div>
+		<div>
+			<h2>Ventas de 7 días</h2>
+			<table>
+				<caption class="oculto">Ventas por día, hoy primero</caption>
+				<thead>
+					<tr>
+						<th scope="col">Día</th>
+						<th scope="col" class="numero">Ventas</th>
+						<th scope="col" class="numero">Total</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr th:each="d, i : ${r.dias}">
+						<td class="producto"><a th:href="@{/ventas(dia=${d.fecha})}" th:text="${i.first} ? 'Hoy' : ${#strings.capitalize(#temporals.format(d.fecha, 'EEEE dd/MM'))}"></a></td>
+						<td class="numero" data-nombre="Ventas" th:text="${#numbers.formatInteger(d.cobrado.ventas, 1, 'COMMA')}"></td>
+						<td class="numero" data-nombre="Total" th:text="|$${#numbers.formatDecimal(d.cobrado.total, 1, 'COMMA', 2, 'POINT')}|"></td>
+					</tr>
+				</tbody>
+				<tfoot th:with="periodo=${r.periodo()}">
+					<tr>
+						<th scope="row">Suma</th>
+						<td class="numero total" data-nombre="Ventas" th:text="${#numbers.formatInteger(periodo.ventas, 1, 'COMMA')}"></td>
+						<td class="numero total" data-nombre="Total" th:text="|$${#numbers.formatDecimal(periodo.total, 1, 'COMMA', 2, 'POINT')}|"></td>
+					</tr>
+				</tfoot>
+			</table>
+		</div>
+	</div>
+</section>
+</body>
+</html>

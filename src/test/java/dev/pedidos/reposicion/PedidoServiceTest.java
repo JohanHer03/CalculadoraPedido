@@ -14,6 +14,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -34,6 +35,8 @@ class PedidoServiceTest {
 
 	@Autowired
 	private PedidoService pedidos;
+	@Autowired
+	private CicloService ciclos;
 	@Autowired
 	private InventarioService inventario;
 	@Autowired
@@ -176,6 +179,65 @@ class PedidoServiceTest {
 		assertThatExceptionOfType(ReglaNegocioException.class).isThrownBy(() -> enviar(0, Map.of(inactivo, 3)));
 
 		assertThat(pedidos.listar(PageRequest.of(0, 10))).isEmpty();
+	}
+
+	@Test
+	void cambiarElCicloCambiaLaSugerencia() {
+		escenario.ventaPasada(iman, 300, 30, vendedor);
+
+		ciclos.cambiar(14, 3, 0, vendedor.getId());
+
+		// 10 por día × 17 días, menos los 40 que hay.
+		assertThat(cantidadSugerida(iman)).isEqualTo(130);
+		assertThat(ciclos.vigente().getUsuario().getUsuario()).isEqualTo("vendedor");
+	}
+
+	@Test
+	void unPedidoCanceladoDejaDeEstarEnCaminoYNoSePuedeRecibir() {
+		escenario.ventaPasada(iman, 300, 30, vendedor);
+		long id = enviar(0, Map.of(iman, 80));
+
+		pedidos.cancelar(id, "El proveedor no tiene", false, vendedor.getId());
+
+		assertThat(cantidadSugerida(iman)).isEqualTo(80);
+		assertThat(pedidos.enCamino()).isEmpty();
+		assertThat(pedidos.obtener(id)).satisfies(pedido -> {
+			assertThat(pedido.isEnCamino()).isFalse();
+			assertThat(pedido.getCancelador().getUsuario()).isEqualTo("vendedor");
+			assertThat(pedido.getMotivoCancelacion()).isEqualTo("El proveedor no tiene");
+		});
+		assertThatExceptionOfType(ReglaNegocioException.class)
+				.isThrownBy(() -> pedidos.recibir(id, Map.of(iman, 80), bodega.getId())).withMessageContaining("cancelado");
+		assertThat(escenario.saldo(iman, "BODEGA")).isEqualTo(30);
+	}
+
+	@Test
+	void soloCancelaQuienLoEnvioOUnAdministradorYNuncaDespuesDeRecibir() {
+		Usuario otro = escenario.usuario("otro", Rol.VENDEDOR);
+		long primero = enviar(0, Map.of(iman, 5));
+		assertThatExceptionOfType(ReglaNegocioException.class)
+				.isThrownBy(() -> pedidos.cancelar(primero, "Error", false, otro.getId()));
+		assertThat(pedidos.obtener(primero).isEnCamino()).isTrue();
+		pedidos.cancelar(primero, "Error", true, otro.getId());
+
+		long segundo = enviar(primero, Map.of(iman, 5));
+		pedidos.recibir(segundo, Map.of(iman, 5), bodega.getId());
+		assertThatExceptionOfType(ReglaNegocioException.class)
+				.isThrownBy(() -> pedidos.cancelar(segundo, "Error", true, vendedor.getId())).withMessageContaining("recibido");
+		assertThat(pedidos.obtener(segundo).isCancelado()).isFalse();
+	}
+
+	@Test
+	void siSeRecibeYSeCancelaALaVezSoloPasaUnaCosa() throws Exception {
+		long id = enviar(0, Map.of(iman, 5));
+		AtomicInteger turno = new AtomicInteger();
+
+		List<Boolean> hechas = aLaVez(6, () -> turno.getAndIncrement() % 2 == 0
+				? aceptado(() -> pedidos.recibir(id, Map.of(iman, 5), bodega.getId()))
+				: aceptado(() -> pedidos.cancelar(id, "Error", true, vendedor.getId())));
+
+		assertThat(hechas).filteredOn(hecha -> hecha).hasSize(1);
+		assertThat(escenario.saldo(iman, "BODEGA")).isEqualTo(pedidos.obtener(id).isCancelado() ? 30 : 35);
 	}
 
 	private long enviar(long ultimoVisto, Map<Long, Integer> cantidades) {

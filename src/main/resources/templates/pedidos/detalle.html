@@ -8,11 +8,12 @@
 			<h1 th:text="|Pedido ${pedido.id}|"></h1>
 			<p class="bajada" th:text="|Enviado el ${#temporals.format(pedido.creadoEn.atZone(zona), 'dd/MM/yyyy HH:mm')} por ${pedido.usuario.nombre}.|"></p>
 			<p class="bajada" th:if="${pedido.enCamino}"><strong class="en-camino">En camino</strong></p>
-			<p class="bajada" th:unless="${pedido.enCamino}" th:text="|Recibido el ${#temporals.format(pedido.recibidoEn.atZone(zona), 'dd/MM/yyyy HH:mm')} por ${pedido.receptor.nombre}.|"></p>
+			<p class="bajada" th:if="${pedido.cancelado}" th:text="|Cancelado el ${#temporals.format(pedido.canceladoEn.atZone(zona), 'dd/MM/yyyy HH:mm')} por ${pedido.cancelador.nombre}. Motivo: ${pedido.motivoCancelacion}|"></p>
+			<p class="bajada" th:if="${pedido.recibidoEn}" th:text="|Recibido el ${#temporals.format(pedido.recibidoEn.atZone(zona), 'dd/MM/yyyy HH:mm')} por ${pedido.receptor.nombre}.|"></p>
 		</div>
 		<th:block sec:authorize="hasAnyRole('ADMIN', 'BODEGA')">
 			<a class="boton principal" th:if="${pedido.enCamino}" th:href="@{/pedidos/{id}/recepcion(id=${pedido.id})}">Recibir pedido</a>
-			<a class="boton principal" th:unless="${pedido.enCamino}" th:href="@{/traspaso}">Pasar a tienda</a>
+			<a class="boton principal" th:if="${pedido.recibidoEn}" th:href="@{/traspaso}">Pasar a tienda</a>
 		</th:block>
 	</div>
 	<table>
@@ -21,8 +22,8 @@
 			<tr>
 				<th scope="col">Producto</th>
 				<th scope="col" class="numero">Pedidas</th>
-				<th scope="col" class="numero" th:unless="${pedido.enCamino}">Llegaron</th>
-				<th scope="col" class="numero" th:unless="${pedido.enCamino}">Diferencia</th>
+				<th scope="col" class="numero" th:if="${pedido.recibidoEn}">Llegaron</th>
+				<th scope="col" class="numero" th:if="${pedido.recibidoEn}">Diferencia</th>
 			</tr>
 		</thead>
 		<tbody>
@@ -32,13 +33,25 @@
 					<div class="codigo" th:text="${linea.producto.codigo}"></div>
 				</td>
 				<td class="numero" data-nombre="Pedidas" th:text="${#numbers.formatInteger(linea.cantidad, 1, 'COMMA')}"></td>
-				<th:block th:unless="${pedido.enCamino}" th:with="diferencia=${linea.recibida == null ? 0 : linea.recibida - linea.cantidad}">
+				<th:block th:if="${pedido.recibidoEn}" th:with="diferencia=${linea.recibida == null ? 0 : linea.recibida - linea.cantidad}">
 					<td class="numero total" data-nombre="Llegaron" th:text="${#numbers.formatInteger(linea.recibida, 1, 'COMMA')}"></td>
 					<td class="numero" data-nombre="Diferencia" th:classappend="${diferencia < 0} ? 'agotado'" th:text="${diferencia == 0 ? 'Completo' : (diferencia > 0 ? '+' : '') + #numbers.formatInteger(diferencia, 1, 'COMMA')}"></td>
 				</th:block>
 			</tr>
 		</tbody>
 	</table>
+	<details class="separada" th:if="${puedeCancelar}" sec:authorize="hasAnyRole('ADMIN', 'VENDEDOR')">
+		<summary>Cancelar este pedido</summary>
+		<form class="panel" th:action="@{/pedidos/{id}/cancelar(id=${pedido.id})}" method="post" data-un-envio>
+			<p>Sus unidades dejarán de estar en camino y volverán a sugerirse. No se puede deshacer.</p>
+			<div class="campo">
+				<label for="motivo">Motivo</label>
+				<input id="motivo" name="motivo" maxlength="200" required placeholder="Ej.: el proveedor no tiene existencias">
+			</div>
+			<button class="peligro" type="submit">Cancelar pedido</button>
+		</form>
+	</details>
+	<script th:src="@{/un-envio.js}" defer></script>
 	<p><a th:href="@{/pedidos}">Volver a pedidos</a></p>
 </section>
 </body>

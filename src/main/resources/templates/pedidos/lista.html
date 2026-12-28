@@ -27,8 +27,8 @@
 				<td data-nombre="Por" th:text="${p.enviadoPor}"></td>
 				<td class="numero" data-nombre="Productos" th:text="${#numbers.formatInteger(p.productos, 1, 'COMMA')}"></td>
 				<td class="numero" data-nombre="Unidades" th:text="${#numbers.formatInteger(p.unidades, 1, 'COMMA')}"></td>
-				<td><strong class="en-camino" th:if="${p.recibidoEn == null}">En camino</strong><span th:unless="${p.recibidoEn == null}" th:text="|Recibido el ${#temporals.format(p.recibidoEn.atZone(zona), 'dd/MM/yyyy')}|"></span></td>
-				<td class="enlaces" sec:authorize="hasAnyRole('ADMIN', 'BODEGA')"><a th:if="${p.recibidoEn == null}" th:href="@{/pedidos/{id}/recepcion(id=${p.id})}" th:aria-label="|Recibir el pedido ${p.id}|">Recibir</a></td>
+				<td><strong class="en-camino" th:if="${p.enCamino()}">En camino</strong><span th:unless="${p.enCamino()}" th:text="${p.canceladoEn != null} ? |Cancelado el ${#temporals.format(p.canceladoEn.atZone(zona), 'dd/MM/yyyy')}| : |Recibido el ${#temporals.format(p.recibidoEn.atZone(zona), 'dd/MM/yyyy')}|"></span></td>
+				<td class="enlaces" sec:authorize="hasAnyRole('ADMIN', 'BODEGA')"><a th:if="${p.enCamino()}" th:href="@{/pedidos/{id}/recepcion(id=${p.id})}" th:aria-label="|Recibir el pedido ${p.id}|">Recibir</a></td>
 			</tr>
 		</tbody>
 	</table>

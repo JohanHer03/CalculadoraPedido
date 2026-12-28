@@ -76,10 +76,26 @@ class ReposicionController {
 	}
 
 	@GetMapping("/{id}")
-	String detalle(@PathVariable long id, Model model) {
-		model.addAttribute("pedido", pedidos.obtener(id));
+	String detalle(@PathVariable long id, @AuthenticationPrincipal UsuarioAutenticado usuario, Model model) {
+		PedidoEnviado pedido = pedidos.obtener(id);
+		model.addAttribute("pedido", pedido);
+		model.addAttribute("puedeCancelar", pedido.isEnCamino()
+				&& (usuario.esAdmin() || pedido.getUsuario().getId() == usuario.getId()));
 		model.addAttribute("zona", ZoneId.systemDefault());
 		return "pedidos/detalle";
+	}
+
+	@PostMapping("/{id}/cancelar")
+	String cancelar(@PathVariable long id, @RequestParam(defaultValue = "") String motivo,
+			@AuthenticationPrincipal UsuarioAutenticado usuario, RedirectAttributes redireccion) {
+		try {
+			pedidos.cancelar(id, motivo, usuario.esAdmin(), usuario.getId());
+			redireccion.addFlashAttribute("exito", "Pedido cancelado. Avisa al proveedor si ya lo tenía.");
+		}
+		catch (ReglaNegocioException ex) {
+			redireccion.addFlashAttribute("error", ex.getMessage());
+		}
+		return "redirect:/pedidos/{id}";
 	}
 
 	@GetMapping("/{id}/recepcion")
@@ -114,7 +130,7 @@ class ReposicionController {
 		}
 		PedidoEnviado pedido = pedidos.obtener(id);
 		if (!pedido.isEnCamino()) {
-			redireccion.addFlashAttribute("error", "Este pedido ya se había recibido. No se sumó otra vez.");
+			redireccion.addFlashAttribute("error", pedido.avisoDeCierre());
 			return "redirect:/pedidos/{id}";
 		}
 		model.addAttribute("pedido", pedido);

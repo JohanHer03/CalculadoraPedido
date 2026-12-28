@@ -120,6 +120,19 @@ class VentaController {
 		return "ventas/detalle";
 	}
 
+	@PostMapping("/{id}/cancelar")
+	String cancelar(@PathVariable long id, @RequestParam(defaultValue = "") String motivo,
+			@AuthenticationPrincipal UsuarioAutenticado usuario, RedirectAttributes redireccion) {
+		try {
+			ventas.cancelar(id, motivo, usuario.getId());
+			redireccion.addFlashAttribute("exito", "Venta cancelada. Las unidades volvieron al saldo de tienda.");
+		}
+		catch (ReglaNegocioException ex) {
+			redireccion.addFlashAttribute("error", ex.getMessage());
+		}
+		return "redirect:/ventas/{id}";
+	}
+
 	private static String volver(String buscar, String error, RedirectAttributes redireccion) {
 		if (!buscar.isBlank()) {
 			redireccion.addAttribute("buscar", buscar);

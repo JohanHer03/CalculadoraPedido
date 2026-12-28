@@ -32,6 +32,7 @@ public interface PedidoRepository extends JpaRepository<PedidoEnviado, Long> {
 
 	@Query("""
 			select p from PedidoEnviado p join fetch p.usuario left join fetch p.receptor
+			left join fetch p.cancelador
 			join fetch p.lineas l join fetch l.producto
 			where p.id = :id
 			""")
@@ -39,16 +40,28 @@ public interface PedidoRepository extends JpaRepository<PedidoEnviado, Long> {
 
 	@Query("""
 			select new dev.pedidos.reposicion.UnidadesProducto(l.producto.id, sum(l.cantidad))
-			from PedidoLinea l where l.pedido.recibidoEn is null
+			from PedidoLinea l where l.pedido.recibidoEn is null and l.pedido.canceladoEn is null
 			group by l.producto.id
 			""")
 	List<UnidadesProducto> enCamino();
 
 	@Query(value = """
-			select new dev.pedidos.reposicion.ResumenPedido(p.id, p.creadoEn, u.nombre, count(l), sum(l.cantidad), p.recibidoEn)
+			select new dev.pedidos.reposicion.ResumenPedido(p.id, p.creadoEn, u.nombre, count(l), sum(l.cantidad),
+				p.recibidoEn, p.canceladoEn)
 			from PedidoEnviado p join p.usuario u join p.lineas l
-			group by p.id, p.creadoEn, u.nombre, p.recibidoEn
+			group by p.id, p.creadoEn, u.nombre, p.recibidoEn, p.canceladoEn
 			order by p.id desc
 			""", countQuery = "select count(p) from PedidoEnviado p")
 	Page<ResumenPedido> resumenes(Pageable pagina);
+
+	/** Los que siguen en camino, primero el más antiguo. */
+	@Query("""
+			select new dev.pedidos.reposicion.ResumenPedido(p.id, p.creadoEn, u.nombre, count(l), sum(l.cantidad),
+				p.recibidoEn, p.canceladoEn)
+			from PedidoEnviado p join p.usuario u join p.lineas l
+			where p.recibidoEn is null and p.canceladoEn is null
+			group by p.id, p.creadoEn, u.nombre, p.recibidoEn, p.canceladoEn
+			order by p.id
+			""")
+	List<ResumenPedido> resumenesEnCamino();
 }

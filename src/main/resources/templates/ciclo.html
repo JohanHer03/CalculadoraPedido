@@ -1,0 +1,34 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{plantilla :: pagina('Días del ciclo', ~{::section})}">
+<body>
+<section class="angosta">
+	<h1>Días del ciclo</h1>
+	<p class="bajada">Con estos días se calcula cuánto pedir. Cada pedido debe alcanzar hasta que llegue el siguiente.</p>
+	<form class="panel" th:object="${formulario}" th:action="@{/ciclo}" method="post">
+		<div class="campo corto">
+			<label for="diasCobertura">Días entre un pedido y el siguiente</label>
+			<input th:field="*{diasCobertura}" type="number" inputmode="numeric" min="1" max="60" step="1" required aria-describedby="ayuda-cobertura error-cobertura">
+			<small id="ayuda-cobertura">7 si se pide cada lunes.</small>
+			<small class="error-campo" id="error-cobertura" th:errors="*{diasCobertura}"></small>
+		</div>
+		<div class="campo corto">
+			<label for="diasEntrega">Días que tarda en llegar</label>
+			<input th:field="*{diasEntrega}" type="number" inputmode="numeric" min="0" max="60" step="1" required aria-describedby="ayuda-entrega error-entrega">
+			<small id="ayuda-entrega">2 si se pide el lunes y entregan el miércoles.</small>
+			<small class="error-campo" id="error-entrega" th:errors="*{diasEntrega}"></small>
+		</div>
+		<div class="campo corto">
+			<label for="diasSeguridad">Días de reserva</label>
+			<input th:field="*{diasSeguridad}" type="number" inputmode="numeric" min="0" max="60" step="1" required aria-describedby="ayuda-seguridad error-seguridad">
+			<small id="ayuda-seguridad">Ventas extra que se guardan por si el pedido se atrasa o se vende más.</small>
+			<small class="error-campo" id="error-seguridad" th:errors="*{diasSeguridad}"></small>
+		</div>
+		<div class="acciones">
+			<button class="principal" type="submit">Guardar días</button>
+			<a class="boton secundario" th:href="@{/resumen}">Volver al resumen</a>
+		</div>
+	</form>
+	<p class="bajada" th:if="${vigente.usuario}" th:text="|Último cambio: ${#temporals.format(vigente.creadoEn.atZone(zona), 'dd/MM/yyyy HH:mm')}, por ${vigente.usuario.nombre}.|"></p>
+</section>
+</body>
+</html>

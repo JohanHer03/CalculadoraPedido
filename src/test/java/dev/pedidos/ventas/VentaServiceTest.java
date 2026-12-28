@@ -189,19 +189,92 @@ class VentaServiceTest {
 			assertThat(venta.id()).isEqualTo(mia);
 			assertThat(venta.unidades()).isEqualTo(3);
 		});
-		assertThat(mias.total()).isEqualByComparingTo("10.50");
+		assertThat(mias.cobrado().total()).isEqualByComparingTo("10.50");
 		assertThat(todas.ventas()).extracting(ResumenVenta::id).containsExactly(ajena, mia);
-		assertThat(todas.total()).isEqualByComparingTo("14.00");
-		assertThat(ventas.delDia(hoy.minusDays(1), true, vendedor.getId(), PAGINA).total()).isZero();
+		assertThat(todas.cobrado().total()).isEqualByComparingTo("14.00");
+		assertThat(ventas.delDia(hoy.minusDays(1), true, vendedor.getId(), PAGINA).cobrado().total()).isZero();
 		assertThatExceptionOfType(ReglaNegocioException.class)
 				.isThrownBy(() -> ventas.obtener(ajena, false, vendedor.getId()));
 	}
 
 	@Test
-	void laBaseDeDatosProtegeLasVentas() {
-		cobrar(Map.of(iman, 1), "3.50");
+	void cancelarDevuelveLasUnidadesYDejaDeSumar() {
+		long cancelada = cobrar(Map.of(iman, 2, taza, 1), "10.50");
+		long enPie = cobrar(Map.of(iman, 1), "3.50");
 
-		for (String cambio : List.of("update venta set total = 0", "delete from venta_linea", "update venta_linea set precio = 0")) {
+		ventas.cancelar(cancelada, "  Se cobró otro producto ", vendedor.getId());
+
+		assertThat(escenario.saldo(iman, "TIENDA")).isEqualTo(4);
+		assertThat(escenario.saldo(taza, "TIENDA")).isEqualTo(3);
+		assertThat(ventas.obtener(cancelada, true, 0).getCancelacion()).satisfies(cancelacion -> {
+			assertThat(cancelacion.getMotivo()).isEqualTo("Se cobró otro producto");
+			assertThat(cancelacion.getUsuario().getUsuario()).isEqualTo("vendedor");
+		});
+		assertThat(ventas.obtener(enPie, true, 0).getCancelacion()).isNull();
+		Movimiento ultimo = inventario.movimientos(iman, PAGINA).getContent().getFirst();
+		assertThat(ultimo.getTipo()).isEqualTo(TipoMovimiento.CANCELACION);
+		assertThat(ultimo.getCantidad()).isEqualTo(2);
+		assertThat(ultimo.getSaldoResultante()).isEqualTo(4);
+
+		VentasDelDia dia = ventas.delDia(LocalDate.now(), true, 0, PAGINA);
+		assertThat(dia.ventas()).extracting(ResumenVenta::cancelada).containsExactly(false, true);
+		assertThat(dia.cobrado().ventas()).isEqualTo(1);
+		assertThat(dia.cobrado().total()).isEqualByComparingTo("3.50");
+	}
+
+	@Test
+	void unaVentaCanceladaNoCuentaParaElPromedio() {
+		escenario.ventaPasada(iman, 90, 20, vendedor);
+		escenario.ventaPasada(iman, 10, 5, vendedor);
+
+		ventas.cancelar(1, "Era una prueba", vendedor.getId());
+
+		HistorialVentas historial = ventas.historial(LocalDate.now(), 30);
+		assertThat(historial.dias()).isEqualTo(5);
+		assertThat(historial.unidades(iman)).isEqualTo(10);
+	}
+
+	@Test
+	void cancelarALaVezDevuelveUnaSolaVez() throws Exception {
+		long id = cobrar(Map.of(iman, 2), "7.00");
+
+		List<Boolean> canceladas = aLaVez(6, vez -> () -> {
+			try {
+				ventas.cancelar(id, "Error", vendedor.getId());
+				return true;
+			}
+			catch (ReglaNegocioException ex) {
+				return false;
+			}
+		});
+
+		assertThat(canceladas).filteredOn(cancelada -> cancelada).hasSize(1);
+		assertThat(escenario.saldo(iman, "TIENDA")).isEqualTo(5);
+	}
+
+	@Test
+	void unaCancelacionSinMotivoODeUnProductoInactivoNoCambiaNada() {
+		long gorra = escenario.producto("GOR", 2, 0, vendedor);
+		long id = cobrar(Map.of(gorra, 2), "7.00");
+		for (String motivo : List.of("  ", "x".repeat(201))) {
+			assertThatExceptionOfType(ReglaNegocioException.class)
+					.isThrownBy(() -> ventas.cancelar(id, motivo, vendedor.getId())).withMessageContaining("motivo");
+		}
+		inventario.editar(gorra, "Gorra", BigDecimal.ONE, false);
+
+		assertThatExceptionOfType(ReglaNegocioException.class)
+				.isThrownBy(() -> ventas.cancelar(id, "Error", vendedor.getId())).withMessageContaining("desactivado");
+
+		assertThat(contar("cancelacion_venta")).isZero();
+		assertThat(escenario.saldo(gorra, "TIENDA")).isZero();
+	}
+
+	@Test
+	void laBaseDeDatosProtegeLasVentas() {
+		ventas.cancelar(cobrar(Map.of(iman, 1), "3.50"), "Error", vendedor.getId());
+
+		for (String cambio : List.of("update venta set total = 0", "delete from venta_linea", "update venta_linea set precio = 0",
+				"delete from cancelacion_venta")) {
 			assertThatExceptionOfType(DataAccessException.class).isThrownBy(() -> jdbc.sql(cambio).update());
 		}
 	}

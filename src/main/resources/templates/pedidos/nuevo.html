@@ -1,9 +1,10 @@
 <!doctype html>
-<html xmlns:th="http://www.thymeleaf.org" th:replace="~{plantilla :: pagina('Preparar pedido', ~{::section})}">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{plantilla :: pagina('Preparar pedido', ~{::section})}">
 <body>
 <section>
 	<h1>Preparar pedido</h1>
 	<p class="bajada" th:if="${sugerencia.hayHistorial}" th:with="d=${sugerencia.parametros}" th:text="|Calculado con las ventas de ${d.diasVenta == 1 ? 'ayer' : 'los últimos ' + d.diasVenta + ' días, hasta ayer'}. Cubre ${d.diasObjetivo()} días: ${d.diasCobertura} hasta el siguiente pedido, ${d.diasEntrega} de entrega y ${d.diasSeguridad} de reserva.|"></p>
+	<p sec:authorize="hasRole('ADMIN')"><a th:href="@{/ciclo}">Cambiar los días</a></p>
 	<p class="nota separada" th:unless="${sugerencia.hayHistorial}">Todavía no hay un día completo de ventas para calcular. Escribe tú las cantidades; desde mañana habrá sugerencias.</p>
 	<form th:object="${formulario}" th:action="@{/pedidos/nuevo}" method="post" data-un-envio>
 		<p class="error separada" role="alert" th:each="mensaje : ${#fields.globalErrors()}" th:text="${mensaje}"></p>

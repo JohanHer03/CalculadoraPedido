@@ -68,6 +68,8 @@ class AccesoWebTest {
 			"/productos/importar,                 200, 403, 403",
 			"/pedidos,                            200, 200, 200",
 			"/pedidos/nuevo,                      200, 403, 200",
+			"/resumen,                            200, 403, 403",
+			"/ciclo,                              200, 403, 403",
 			"/pedidos/999,                        404, 404, 404",
 			"/pedidos/999/recepcion,              404, 404, 403",
 			"/traspaso,                           200, 200, 403",

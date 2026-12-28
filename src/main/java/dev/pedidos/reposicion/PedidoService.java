@@ -16,6 +16,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import dev.pedidos.Motivo;
 import dev.pedidos.ReglaNegocioException;
 import dev.pedidos.calculo.CalculadoraPedido;
 import dev.pedidos.calculo.LineaPedido;
@@ -31,21 +32,19 @@ import dev.pedidos.ventas.VentaService;
 @Transactional
 public class PedidoService {
 
-	/** Se pide los lunes y entregan los miércoles. */
-	private static final int DIAS_COBERTURA = 7;
-	private static final int DIAS_ENTREGA = 2;
-	private static final int DIAS_SEGURIDAD = 3;
 	private static final int MAX_DIAS_VENTA = 30;
 
 	private final PedidoRepository pedidos;
+	private final CicloService ciclo;
 	private final InventarioService inventario;
 	private final VentaService ventas;
 	private final CalculadoraPedido calculadora;
 	private final UsuarioRepository usuarios;
 
-	PedidoService(PedidoRepository pedidos, InventarioService inventario, VentaService ventas,
+	PedidoService(PedidoRepository pedidos, CicloService ciclo, InventarioService inventario, VentaService ventas,
 			CalculadoraPedido calculadora, UsuarioRepository usuarios) {
 		this.pedidos = pedidos;
+		this.ciclo = ciclo;
 		this.inventario = inventario;
 		this.ventas = ventas;
 		this.calculadora = calculadora;
@@ -60,7 +59,7 @@ public class PedidoService {
 		HistorialVentas historial = ventas.historial(LocalDate.now(), MAX_DIAS_VENTA);
 		Map<Long, Long> enCamino = pedidos.enCamino().stream()
 				.collect(Collectors.toMap(UnidadesProducto::idProducto, UnidadesProducto::unidades));
-		Parametros parametros = new Parametros(Math.max(historial.dias(), 1), DIAS_COBERTURA, DIAS_ENTREGA, DIAS_SEGURIDAD);
+		Parametros parametros = ciclo.vigente().conVentasDe(Math.max(historial.dias(), 1));
 
 		List<Existencia> existencias = inventario.activos();
 		List<LineaPedido> calculadas = calculadora.calcular(existencias.stream()
@@ -120,10 +119,7 @@ public class PedidoService {
 	 * @param recibidas unidades que llegaron de cada producto del pedido; cero si no llegó
 	 */
 	public void recibir(long idPedido, Map<Long, Integer> recibidas, long idUsuario) {
-		PedidoEnviado pedido = pedidos.bloquear(idPedido).orElseThrow(PedidoService::pedidoInexistente);
-		if (!pedido.isEnCamino()) {
-			throw new ReglaNegocioException("Este pedido ya se había recibido. No se sumó otra vez.");
-		}
+		PedidoEnviado pedido = bloquearEnCamino(idPedido);
 		Map<Long, PedidoLinea> lineas = pedido.getLineas().stream()
 				.collect(Collectors.toMap(linea -> linea.getProducto().getId(), Function.identity()));
 		if (!lineas.keySet().equals(recibidas.keySet()) || recibidas.values().stream().anyMatch(Objects::isNull)) {
@@ -140,6 +136,28 @@ public class PedidoService {
 		pedido.recibir(usuarios.getReferenceById(idUsuario));
 	}
 
+	/**
+	 * Cierra un pedido que no va a llegar. Sus unidades dejan de estar en camino y vuelven a sugerirse.
+	 *
+	 * @param deTodos si es falso, solo puede cancelarlo quien lo envió
+	 */
+	public void cancelar(long idPedido, String motivo, boolean deTodos, long idUsuario) {
+		String explicacion = Motivo.exigir(motivo);
+		PedidoEnviado pedido = bloquearEnCamino(idPedido);
+		if (!deTodos && pedido.getUsuario().getId() != idUsuario) {
+			throw new ReglaNegocioException("Solo puede cancelarlo quien lo envió o un administrador.");
+		}
+		pedido.cancelar(usuarios.getReferenceById(idUsuario), explicacion);
+	}
+
+	private PedidoEnviado bloquearEnCamino(long idPedido) {
+		PedidoEnviado pedido = pedidos.bloquear(idPedido).orElseThrow(PedidoService::pedidoInexistente);
+		if (!pedido.isEnCamino()) {
+			throw new ReglaNegocioException(pedido.avisoDeCierre());
+		}
+		return pedido;
+	}
+
 	@Transactional(readOnly = true)
 	public PedidoEnviado obtener(long id) {
 		return pedidos.conLineas(id).orElseThrow(PedidoService::pedidoInexistente);
@@ -148,6 +166,11 @@ public class PedidoService {
 	@Transactional(readOnly = true)
 	public Page<ResumenPedido> listar(Pageable pagina) {
 		return pedidos.resumenes(pagina);
+	}
+
+	@Transactional(readOnly = true)
+	public List<ResumenPedido> enCamino() {
+		return pedidos.resumenesEnCamino();
 	}
 
 	private static ReglaNegocioException pedidoInexistente() {

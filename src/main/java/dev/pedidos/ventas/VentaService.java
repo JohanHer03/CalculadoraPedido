@@ -16,7 +16,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import dev.pedidos.Motivo;
 import dev.pedidos.ReglaNegocioException;
+import dev.pedidos.inventario.Existencia;
 import dev.pedidos.inventario.InventarioService;
 import dev.pedidos.usuarios.UsuarioRepository;
 
@@ -25,11 +27,14 @@ import dev.pedidos.usuarios.UsuarioRepository;
 public class VentaService {
 
 	private final VentaRepository ventas;
+	private final CancelacionVentaRepository cancelaciones;
 	private final InventarioService inventario;
 	private final UsuarioRepository usuarios;
 
-	VentaService(VentaRepository ventas, InventarioService inventario, UsuarioRepository usuarios) {
+	VentaService(VentaRepository ventas, CancelacionVentaRepository cancelaciones, InventarioService inventario,
+			UsuarioRepository usuarios) {
 		this.ventas = ventas;
+		this.cancelaciones = cancelaciones;
 		this.inventario = inventario;
 		this.usuarios = usuarios;
 	}
@@ -72,6 +77,25 @@ public class VentaService {
 		return venta.getId();
 	}
 
+	/** Devuelve las unidades a tienda. La venta sigue visible, pero deja de contar en los totales y en el cálculo del pedido. */
+	public void cancelar(long idVenta, String motivo, long idUsuario) {
+		String explicacion = Motivo.exigir(motivo);
+		Map<Long, Long> vendidas = ventas.unidadesDe(idVenta).stream()
+				.collect(Collectors.toMap(UnidadesVendidas::idProducto, UnidadesVendidas::unidades));
+		if (vendidas.isEmpty()) {
+			throw ventaInexistente();
+		}
+		List<Existencia> bloqueadas = inventario.bloquearTodos(vendidas.keySet());
+		// Se busca ya con los productos bloqueados: una segunda cancelación espera aquí y encuentra la primera.
+		if (cancelaciones.existsById(idVenta)) {
+			throw new ReglaNegocioException("Esta venta ya estaba cancelada. No se devolvió nada otra vez.");
+		}
+		cancelaciones.save(new CancelacionVenta(ventas.getReferenceById(idVenta), usuarios.getReferenceById(idUsuario), explicacion));
+		for (Existencia existencia : bloqueadas) {
+			inventario.devolverVenta(existencia, Math.toIntExact(vendidas.get(existencia.getProducto().getId())), idVenta, idUsuario);
+		}
+	}
+
 	@Transactional(readOnly = true)
 	public Optional<Long> cobradaCon(UUID clave, long idUsuario) {
 		return ventas.idPorClave(clave, idUsuario);
@@ -81,7 +105,7 @@ public class VentaService {
 	@Transactional(readOnly = true)
 	public Venta obtener(long id, boolean deTodos, long idUsuario) {
 		return ventas.conLineas(id, deTodos, idUsuario)
-				.orElseThrow(() -> new ReglaNegocioException("Esa venta no existe."));
+				.orElseThrow(VentaService::ventaInexistente);
 	}
 
 	/** @param deTodos si es falso, solo incluye las ventas de ese usuario */
@@ -90,7 +114,13 @@ public class VentaService {
 		Instant desde = inicioDe(dia);
 		Instant hasta = inicioDe(dia.plusDays(1));
 		return new VentasDelDia(ventas.entre(desde, hasta, deTodos, idUsuario, pagina),
-				ventas.totalEntre(desde, hasta, deTodos, idUsuario).orElse(BigDecimal.ZERO));
+				ventas.totalEntre(desde, hasta, deTodos, idUsuario));
+	}
+
+	/** Lo que vendió toda la tienda ese día. */
+	@Transactional(readOnly = true)
+	public TotalVentas totalDe(LocalDate dia) {
+		return ventas.totalEntre(inicioDe(dia), inicioDe(dia.plusDays(1)), true, 0);
 	}
 
 	/**
@@ -116,6 +146,10 @@ public class VentaService {
 		if (!problemas.isEmpty()) {
 			throw new ReglaNegocioException("No se cobró. " + problemas);
 		}
+	}
+
+	private static ReglaNegocioException ventaInexistente() {
+		return new ReglaNegocioException("Esa venta no existe.");
 	}
 
 	private static String dinero(BigDecimal cantidad) {

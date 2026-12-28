@@ -18,7 +18,7 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 
-/** Pedido hecho al proveedor. Está en camino hasta que bodega lo recibe, una sola vez. */
+/** Pedido hecho al proveedor. Está en camino hasta que bodega lo recibe o alguien lo cancela, una sola vez. */
 @Entity
 @Table(name = "pedido")
 public class PedidoEnviado {
@@ -33,6 +33,10 @@ public class PedidoEnviado {
 	@ManyToOne(fetch = FetchType.LAZY)
 	private Usuario receptor;
 	private Instant recibidoEn;
+	@ManyToOne(fetch = FetchType.LAZY)
+	private Usuario cancelador;
+	private Instant canceladoEn;
+	private String motivoCancelacion;
 	@OneToMany(mappedBy = "pedido", cascade = CascadeType.PERSIST)
 	@OrderBy("id")
 	private List<PedidoLinea> lineas = new ArrayList<>();
@@ -54,8 +58,23 @@ public class PedidoEnviado {
 		this.recibidoEn = Instant.now();
 	}
 
+	void cancelar(Usuario cancelador, String motivo) {
+		this.cancelador = cancelador;
+		this.canceladoEn = Instant.now();
+		this.motivoCancelacion = motivo;
+	}
+
 	public boolean isEnCamino() {
-		return recibidoEn == null;
+		return recibidoEn == null && canceladoEn == null;
+	}
+
+	public boolean isCancelado() {
+		return canceladoEn != null;
+	}
+
+	/** Explica por qué un pedido que ya no está en camino no admite cambios. */
+	public String avisoDeCierre() {
+		return "Este pedido ya se había %s. No se cambió nada.".formatted(isCancelado() ? "cancelado" : "recibido");
 	}
 
 	public Long getId() {
@@ -76,6 +95,18 @@ public class PedidoEnviado {
 
 	public Instant getRecibidoEn() {
 		return recibidoEn;
+	}
+
+	public Usuario getCancelador() {
+		return cancelador;
+	}
+
+	public Instant getCanceladoEn() {
+		return canceladoEn;
+	}
+
+	public String getMotivoCancelacion() {
+		return motivoCancelacion;
 	}
 
 	public List<PedidoLinea> getLineas() {

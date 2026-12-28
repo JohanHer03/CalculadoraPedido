@@ -33,10 +33,11 @@ class ConfiguracionSeguridad {
 						.dispatcherTypeMatchers(DispatcherType.FORWARD, DispatcherType.ERROR).permitAll()
 						.requestMatchers(HttpMethod.GET, PAGINAS_PUBLICAS).permitAll()
 						.requestMatchers(HttpMethod.POST, CALCULO_PUBLICO).permitAll()
-						.requestMatchers("/usuarios/**", "/productos/nuevo", "/productos/importar", "/productos/*/editar")
+						.requestMatchers("/usuarios/**", "/productos/nuevo", "/productos/importar", "/productos/*/editar",
+								"/resumen", "/ciclo", "/ventas/*/cancelar")
 						.hasRole("ADMIN")
 						.requestMatchers("/productos/*/ajuste", "/productos/*/movimientos").hasAnyRole("ADMIN", "BODEGA")
-						.requestMatchers("/ventas/**", "/pedidos/nuevo").hasAnyRole("ADMIN", "VENDEDOR")
+						.requestMatchers("/ventas/**", "/pedidos/nuevo", "/pedidos/*/cancelar").hasAnyRole("ADMIN", "VENDEDOR")
 						.requestMatchers("/traspaso", "/pedidos/*/recepcion").hasAnyRole("ADMIN", "BODEGA")
 						.requestMatchers("/productos", "/pedidos", "/pedidos/*", "/mi-clave").authenticated()
 						// Una ruta nueva queda cerrada hasta que alguien decida quién puede usarla.

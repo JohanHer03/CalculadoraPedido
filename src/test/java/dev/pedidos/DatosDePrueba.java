@@ -37,7 +37,7 @@ public class DatosDePrueba {
 	public record Escenario(JdbcClient jdbc, UsuarioService usuarios, InventarioService inventario) {
 
 		public void limpiar() {
-			jdbc.sql("truncate pedido_linea, pedido, venta_linea, venta, movimiento, existencia, producto, usuario restart identity").update();
+			jdbc.sql("truncate ciclo, pedido_linea, pedido, cancelacion_venta, venta_linea, venta, movimiento, existencia, producto, usuario restart identity").update();
 		}
 
 		public Usuario usuario(String usuario, Rol rol) {

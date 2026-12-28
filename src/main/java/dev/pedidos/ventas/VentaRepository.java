@@ -1,6 +1,5 @@
 package dev.pedidos.ventas;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -18,25 +17,35 @@ public interface VentaRepository extends JpaRepository<Venta, Long> {
 
 	@Query("""
 			select v from Venta v join fetch v.usuario join fetch v.lineas l join fetch l.producto
+			left join fetch v.cancelacion c left join fetch c.usuario
 			where v.id = :id and (:deTodos = true or v.usuario.id = :idUsuario)
 			""")
 	Optional<Venta> conLineas(long id, boolean deTodos, long idUsuario);
 
-	@Query("select min(v.creadoEn) from Venta v")
+	@Query("""
+			select new dev.pedidos.ventas.UnidadesVendidas(l.producto.id, sum(l.cantidad))
+			from VentaLinea l where l.venta.id = :id
+			group by l.producto.id
+			""")
+	List<UnidadesVendidas> unidadesDe(long id);
+
+	@Query("select min(v.creadoEn) from Venta v left join v.cancelacion c where c is null")
 	Optional<Instant> primera();
 
 	@Query("""
 			select new dev.pedidos.ventas.UnidadesVendidas(l.producto.id, sum(l.cantidad))
-			from VentaLinea l where l.venta.creadoEn >= :desde and l.venta.creadoEn < :hasta
+			from VentaLinea l join l.venta v left join v.cancelacion c
+			where c is null and v.creadoEn >= :desde and v.creadoEn < :hasta
 			group by l.producto.id
 			""")
 	List<UnidadesVendidas> unidadesEntre(Instant desde, Instant hasta);
 
 	@Query(value = """
-			select new dev.pedidos.ventas.ResumenVenta(v.id, v.creadoEn, u.nombre, sum(l.cantidad), v.total)
-			from Venta v join v.usuario u join v.lineas l
+			select new dev.pedidos.ventas.ResumenVenta(v.id, v.creadoEn, u.nombre, sum(l.cantidad), v.total,
+				case when c.ventaId is null then false else true end)
+			from Venta v join v.usuario u join v.lineas l left join v.cancelacion c
 			where v.creadoEn >= :desde and v.creadoEn < :hasta and (:deTodos = true or u.id = :idUsuario)
-			group by v.id, v.creadoEn, u.nombre, v.total
+			group by v.id, v.creadoEn, u.nombre, v.total, c.ventaId
 			order by v.id desc
 			""", countQuery = """
 			select count(v) from Venta v
@@ -45,8 +54,9 @@ public interface VentaRepository extends JpaRepository<Venta, Long> {
 	Page<ResumenVenta> entre(Instant desde, Instant hasta, boolean deTodos, long idUsuario, Pageable pagina);
 
 	@Query("""
-			select sum(v.total) from Venta v
-			where v.creadoEn >= :desde and v.creadoEn < :hasta and (:deTodos = true or v.usuario.id = :idUsuario)
+			select new dev.pedidos.ventas.TotalVentas(count(v), coalesce(sum(v.total), 0))
+			from Venta v left join v.cancelacion c
+			where c is null and v.creadoEn >= :desde and v.creadoEn < :hasta and (:deTodos = true or v.usuario.id = :idUsuario)
 			""")
-	Optional<BigDecimal> totalEntre(Instant desde, Instant hasta, boolean deTodos, long idUsuario);
+	TotalVentas totalEntre(Instant desde, Instant hasta, boolean deTodos, long idUsuario);
 }

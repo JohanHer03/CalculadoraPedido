@@ -128,6 +128,13 @@ public class InventarioService {
 				usuarios.getReferenceById(idUsuario));
 	}
 
+	/** Devuelve a tienda lo de una venta cancelada. La existencia debe venir de {@link #bloquearTodos}. */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public void devolverVenta(Existencia existencia, int cantidad, long idVenta, long idUsuario) {
+		cambiarSaldo(existencia, Ubicacion.TIENDA, cantidad, TipoMovimiento.CANCELACION, "Venta " + idVenta,
+				usuarios.getReferenceById(idUsuario));
+	}
+
 	@PuedeCambiarSaldo
 	@Transactional(readOnly = true)
 	public Existencia obtenerParaAjuste(long idProducto, Ubicacion ubicacion) {
@@ -219,6 +226,11 @@ public class InventarioService {
 	/** Único lugar donde cambia un saldo, para que ningún cambio quede sin movimiento. */
 	private void cambiarSaldo(Existencia existencia, Ubicacion ubicacion, int cantidad, TipoMovimiento tipo,
 			String motivo, Usuario usuario) {
+		if (cantidad > 0 && !existencia.getProducto().isActivo()) {
+			// Un producto inactivo no aparece en las pantallas del día: sus unidades quedarían olvidadas.
+			throw new ReglaNegocioException("%s está desactivado. Un administrador debe activarlo antes de sumarle unidades."
+					.formatted(existencia.getProducto().getNombre()));
+		}
 		int saldo = Math.addExact(existencia.saldo(ubicacion), cantidad);
 		existencia.fijarSaldo(ubicacion, saldo);
 		movimientos.save(new Movimiento(existencia.getProducto(), usuario, ubicacion, tipo, cantidad, saldo, motivo));

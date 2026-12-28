@@ -1,11 +1,13 @@
 <!doctype html>
-<html xmlns:th="http://www.thymeleaf.org" th:replace="~{plantilla :: pagina(|Venta ${venta.id}|, ~{::section})}">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{plantilla :: pagina(|Venta ${venta.id}|, ~{::section})}">
 <body>
 <section class="media">
+	<p class="error" role="alert" th:if="${error}" th:text="${error}"></p>
 	<div class="encabezado">
 		<div>
 			<h1 th:text="|Venta ${venta.id}|"></h1>
 			<p class="bajada" th:text="|${#temporals.format(venta.creadoEn.atZone(zona), 'dd/MM/yyyy HH:mm')}, cobrada por ${venta.usuario.nombre}|"></p>
+			<p class="bajada" th:if="${venta.cancelacion}" th:with="c=${venta.cancelacion}"><strong class="agotado">Cancelada</strong> <span th:text="|el ${#temporals.format(c.creadoEn.atZone(zona), 'dd/MM/yyyy HH:mm')} por ${c.usuario.nombre}. Motivo: ${c.motivo}|"></span></p>
 		</div>
 		<a class="boton principal" th:href="@{/ventas/nueva}">Nueva venta</a>
 	</div>
@@ -31,7 +33,19 @@
 			</tr>
 		</tbody>
 	</table>
-	<p class="total-venta"><span>Total</span> <strong th:text="|$${#numbers.formatDecimal(venta.total, 1, 'COMMA', 2, 'POINT')}|"></strong></p>
+	<p class="total-venta" th:classappend="${venta.cancelacion} ? 'anulado'"><span>Total</span> <strong th:text="|$${#numbers.formatDecimal(venta.total, 1, 'COMMA', 2, 'POINT')}|"></strong></p>
+	<details class="separada" th:if="${venta.cancelacion == null}" sec:authorize="hasRole('ADMIN')">
+		<summary>Cancelar esta venta</summary>
+		<form class="panel" th:action="@{/ventas/{id}/cancelar(id=${venta.id})}" method="post" data-un-envio>
+			<p>Las unidades volverán al saldo de tienda y la venta dejará de sumar. Devuelve el dinero aparte. No se puede deshacer.</p>
+			<div class="campo">
+				<label for="motivo">Motivo</label>
+				<input id="motivo" name="motivo" maxlength="200" required placeholder="Ej.: se cobró el producto equivocado">
+			</div>
+			<button class="peligro" type="submit">Cancelar venta</button>
+		</form>
+	</details>
+	<script th:src="@{/un-envio.js}" defer></script>
 	<p><a th:href="@{/ventas(dia=${#temporals.format(venta.creadoEn.atZone(zona), 'yyyy-MM-dd')})}">Ver las ventas de ese día</a></p>
 </section>
 </body>

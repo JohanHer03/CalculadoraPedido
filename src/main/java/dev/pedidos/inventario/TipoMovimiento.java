@@ -5,7 +5,8 @@ public enum TipoMovimiento {
 	AJUSTE("Ajuste por conteo"),
 	VENTA("Venta"),
 	RECEPCION("Recepción de pedido"),
-	TRASPASO("Traspaso a tienda");
+	TRASPASO("Traspaso a tienda"),
+	CANCELACION("Venta cancelada");
 
 	private final String titulo;
 

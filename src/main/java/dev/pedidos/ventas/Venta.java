@@ -16,6 +16,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.OrderBy;
 
 /** Venta cobrada. La base de datos impide modificarla. */
@@ -33,6 +34,8 @@ public class Venta {
 	@OneToMany(mappedBy = "venta", cascade = CascadeType.PERSIST)
 	@OrderBy("id")
 	private List<VentaLinea> lineas = new ArrayList<>();
+	@OneToOne(mappedBy = "venta", fetch = FetchType.LAZY)
+	private CancelacionVenta cancelacion;
 
 	protected Venta() {
 	}
@@ -65,5 +68,10 @@ public class Venta {
 
 	public List<VentaLinea> getLineas() {
 		return lineas;
+	}
+
+	/** {@code null} si la venta sigue en pie. */
+	public CancelacionVenta getCancelacion() {
+		return cancelacion;
 	}
 }

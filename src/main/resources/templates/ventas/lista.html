@@ -15,7 +15,7 @@
 		<button class="secundario" type="submit">Ver</button>
 	</form>
 	<p class="vacio" th:if="${ventas.totalElements == 0}">No hay ventas ese día.</p>
-	<p class="total-venta" th:unless="${ventas.totalElements == 0}"><span th:text="${ventas.totalElements == 1} ? '1 venta' : |${#numbers.formatInteger(ventas.totalElements, 1, 'COMMA')} ventas|"></span> <strong th:text="|$${#numbers.formatDecimal(delDia.total, 1, 'COMMA', 2, 'POINT')}|"></strong></p>
+	<p class="total-venta" th:unless="${ventas.totalElements == 0}" th:with="cobrado=${delDia.cobrado}"><span th:text="${cobrado.ventas == 1} ? '1 venta' : |${#numbers.formatInteger(cobrado.ventas, 1, 'COMMA')} ventas|"></span> <strong th:text="|$${#numbers.formatDecimal(cobrado.total, 1, 'COMMA', 2, 'POINT')}|"></strong></p>
 	<table th:unless="${ventas.empty}">
 		<caption class="oculto">Ventas del día</caption>
 		<thead>
@@ -29,11 +29,11 @@
 		</thead>
 		<tbody>
 			<tr th:each="v : ${ventas}">
-				<td class="producto"><a th:href="@{/ventas/{id}(id=${v.id})}" th:text="|Venta ${v.id}|"></a></td>
+				<td class="producto"><a th:href="@{/ventas/{id}(id=${v.id})}" th:text="|Venta ${v.id}|"></a> <strong class="agotado" th:if="${v.cancelada}">Cancelada</strong></td>
 				<td data-nombre="Hora" th:text="${#temporals.format(v.creadoEn.atZone(zona), 'HH:mm')}"></td>
 				<td data-nombre="Vendedor" th:text="${v.vendedor}"></td>
 				<td class="numero" data-nombre="Unidades" th:text="${#numbers.formatInteger(v.unidades, 1, 'COMMA')}"></td>
-				<td class="numero total" data-nombre="Total" th:text="|$${#numbers.formatDecimal(v.total, 1, 'COMMA', 2, 'POINT')}|"></td>
+				<td class="numero total" data-nombre="Total" th:classappend="${v.cancelada} ? 'anulado'" th:text="|$${#numbers.formatDecimal(v.total, 1, 'COMMA', 2, 'POINT')}|"></td>
 			</tr>
 		</tbody>
 	</table>

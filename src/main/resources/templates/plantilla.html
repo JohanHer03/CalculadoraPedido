@@ -12,6 +12,7 @@
 	<header class="barra-superior" sec:authorize="isAuthenticated()">
 		<a class="marca" th:href="@{/productos}">Surtido</a>
 		<nav aria-label="Principal">
+			<a th:href="@{/resumen}" th:aria-current="${titulo == 'Resumen'} ? 'page'" sec:authorize="hasRole('ADMIN')">Resumen</a>
 			<a th:href="@{/productos}" th:aria-current="${titulo == 'Productos'} ? 'page'">Productos</a>
 			<a th:href="@{/ventas/nueva}" th:aria-current="${titulo == 'Vender'} ? 'page'" sec:authorize="hasAnyRole('ADMIN', 'VENDEDOR')">Vender</a>
 			<a th:href="@{/ventas}" th:aria-current="${titulo == 'Ventas'} ? 'page'" sec:authorize="hasAnyRole('ADMIN', 'VENDEDOR')">Ventas</a>
